@@ -9,6 +9,7 @@ git: each group shows the commit's short hash and date, and its tag if the commi
 So a release is simply a tag on master.
 
 - Hall of fame streaks now count days spent only in AFK channels, and the hall of fame and user page share one streak query.
+- CI: pre-pull the Testcontainers Postgres image while the build compiles and run the spybot-web test classes in two forks to shorten the Build & test job
 - Upgraded to Spring Boot 4.2.0; the passkey integration test now signs assertions with an increasing counter like a real authenticator, which the stricter counter check requires
 - Login page: replace the unusable passkey text field with a "Sign in with passkey" button that opens the passkey prompt, explain why passkeys are used, and show a message when it fails; the prod-to-local DB copy scripts now keep passkeys registered locally.
 - Fixed the charts after the ApexCharts 8 and Tabler 1.7 upgrades: the home page activity chart's idle bars turned silver instead of red, because ApexCharts misread Tabler's new color-mix() colors, and the trend widget's graph could go missing; chart colors are now resolved to plain rgb() values in one shared helper
