@@ -56,7 +56,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Run Kotlin unit tests
-        run: ./gradlew :spybot-core:test :spybot-web:test :spybot-recorder:test --console=plain
+        run: ./gradlew :spybot-core:test :spybot-web:test :spybot-recorder:test --parallel --console=plain
       - name: Upload test results
         uses: actions/upload-artifact@v4
         if: success() || failure()
