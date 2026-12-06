@@ -122,27 +122,32 @@ const describeThisDevice = () => {
     return `${device} (${browser})`;
 }
 
+/** Whether this browser can do WebAuthn at all (the login button is disabled otherwise). */
+export const isSupported = () => typeof PublicKeyCredential !== 'undefined';
+
 /**
- * Conditional UI on the login page: offers the user's passkeys in the browser's autofill for the
- * username field and completes the login when one is picked.
+ * Signs in with a passkey: shows the browser's passkey picker, then completes the login. Resolves
+ * to null after redirecting on success, or to a message for the user when the attempt did not
+ * log them in (a cancelled prompt is not an error worth showing).
  */
-export const autocomplete = async () => {
+export const signIn = async () => {
     let optionsJSON;
     let assertion;
     try {
         optionsJSON = await postJson('/webauthn/authenticate/options');
-        assertion = await startAuthentication({optionsJSON, useBrowserAutofill: true});
+        assertion = await startAuthentication({optionsJSON});
     } catch (e) {
-        // Aborted autofill (the user navigated on, or a second call superseded this one) is
-        // routine and not worth surfacing.
-        console.log('Passkey autofill ended:', e);
-        return;
+        console.log('Passkey prompt ended:', e);
+        if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') {
+            return null;
+        }
+        return 'Could not start the passkey sign-in. Please try again.';
     }
     try {
         const result = await postJson('/login/webauthn', assertion);
         if (result && result.authenticated) {
             redirectAfterLogin(result);
-            return;
+            return null;
         }
         console.log('Passkey login was not accepted', result);
     } catch (e) {
@@ -151,8 +156,10 @@ export const autocomplete = async () => {
             // The most common reason: the passkey was deleted on the profile page (or the
             // account was removed) but the browser's manager still offers it.
             await signalUnknownIfGone(optionsJSON.rpId, assertion.id);
+            return 'That passkey is not registered here any more. Pick another one or log in with Teamspeak.';
         }
     }
+    return 'Passkey sign-in failed. Please try again.';
 };
 
 /** Registers a new passkey for the logged-in user. Resolves on success, throws otherwise. */
