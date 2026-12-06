@@ -9,11 +9,11 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@github/relative-time-element": "^5.3.1",
+    "@github/relative-time-element": "^5.5.0",
     "@simplewebauthn/browser": "^14.0.0",
-    "@tabler/core": "^1.7.3",
-    "apexcharts": "^8.7.0",
-    "htmx.org": "^4.0.0"
+    "@tabler/core": "^1.8.1",
+    "apexcharts": "^8.10.0",
+    "htmx.org": "^4.0.2"
   },
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^16.0.3",
