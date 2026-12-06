@@ -4,16 +4,13 @@
         <div class="container container-tight py-4">
             <div class="card card-md">
                 <div class="card-body">
-                    <h2 class="h2 text-center mb-4">Log in to your account</h2>
-                    <form action="./" method="get" autocomplete="on" novalidate="">
-                        <div class="mb-3">
-                            <label class="form-label">Passkey</label>
-                            <input type="email" class="form-control" placeholder="Your passkey" autocomplete="username webauthn">
-                        </div>
-                        <div class="form-footer">
-                            <button type="submit" class="btn btn-primary w-100">Sign in</button>
-                        </div>
-                    </form>
+                    <h2 class="h2 text-center mb-3">Log in to your account</h2>
+                    <p class="text-secondary text-center mb-4">Spybot uses passkeys for login. They are the more secure and modern alternative to passwords.</p>
+                    <div class="alert alert-danger d-none" role="alert" id="passkey-error"></div>
+                    <button type="button" class="btn btn-primary w-100" id="passkey-signin">
+                        <svg width="24" height="24" class="icon"><use xlink:href="/tabler-sprite.svg#tabler-key"/></svg>
+                        Sign in with passkey
+                    </button>
                 </div>
                 <div class="hr-text">or</div>
                 <div class="card-body">
@@ -29,7 +26,27 @@
     </div>
     <script defer>
         window.addEventListener("load", () => {
-            passkeys.autocomplete()
+            const button = document.getElementById("passkey-signin");
+            const error = document.getElementById("passkey-error");
+            if (!passkeys.isSupported()) {
+                button.disabled = true;
+                error.textContent = "This browser does not support passkeys. Log in with Teamspeak instead.";
+                error.classList.remove("d-none");
+                return;
+            }
+            button.addEventListener("click", async () => {
+                error.classList.add("d-none");
+                button.disabled = true;
+                try {
+                    const message = await passkeys.signIn();
+                    if (message) {
+                        error.textContent = message;
+                        error.classList.remove("d-none");
+                    }
+                } finally {
+                    button.disabled = false;
+                }
+            });
         });
     </script>
 `)
