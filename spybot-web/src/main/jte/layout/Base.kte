@@ -159,6 +159,15 @@
                                     <span class="nav-link-title">Hall of fame</span>
                                 </a>
                             </li>
+                            <li class="${if (activePage == "channels") "nav-item active" else "nav-item"}">
+                                <span class="nav-active-indicator"></span>
+                                <a class="nav-link" href="/channels">
+                                    <span class="nav-link-icon">
+                                        <svg width="24" height="24"><use xlink:href="/tabler-sprite.svg#tabler-home-2"/></svg>
+                                    </span>
+                                    <span class="nav-link-title">Channels</span>
+                                </a>
+                            </li>
                             <li class="${if (activePage == "namegen") "nav-item active" else "nav-item"}">
                                 <span class="nav-active-indicator"></span>
                                 <a class="nav-link" href="/namegen">
