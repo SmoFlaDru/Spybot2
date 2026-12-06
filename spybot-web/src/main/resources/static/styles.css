@@ -162,6 +162,24 @@ tr.htmx-swapping td {
         animation-fill-mode: both;
     }
 
+    /* Set by view-transitions.js on the outgoing page: keeps its scroll offset in the old snapshot. */
+    :root.vt-freeze-old {
+        overflow-y: scroll; /* keep the scrollbar gutter so the layout width does not change */
+    }
+
+    :root.vt-freeze-old .page-wrapper {
+        position: fixed;
+        top: var(--vt-top);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        overflow: clip;
+    }
+
+    :root.vt-freeze-old .page-wrapper > * {
+        translate: 0 var(--vt-scroll);
+    }
+
     @keyframes spybot-slide-out-left { to { transform: translateX(-100%); } }
     @keyframes spybot-slide-in-right { from { transform: translateX(100%); } }
     @keyframes spybot-slide-out-right { to { transform: translateX(100%); } }
