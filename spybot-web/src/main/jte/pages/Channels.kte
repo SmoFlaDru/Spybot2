@@ -22,26 +22,26 @@
 
                 <div class="row row-cards mb-3">
                     <div class="col-6 col-md-3">
-                        <div class="card card-sm"><div class="card-body">
+                        <div class="card card-sm h-100"><div class="card-body">
                             <div class="subheader">Rank (last year)</div>
                             <div class="h2 mb-0" id="channel-rank">@if(detail.rank != null)#${detail.rank} <span class="text-muted small">of ${detail.channelCount}</span>@else<span class="text-muted">unused</span>@endif</div>
                         </div></div>
                     </div>
                     <div class="col-6 col-md-3">
-                        <div class="card card-sm"><div class="card-body">
+                        <div class="card card-sm h-100"><div class="card-body">
                             <div class="subheader">Share of all time spent</div>
                             <div class="h2 mb-0">${"%.1f".format(detail.sharePercent)}%</div>
                         </div></div>
                     </div>
                     <div class="col-6 col-md-3">
-                        <div class="card card-sm"><div class="card-body">
+                        <div class="card card-sm h-100"><div class="card-body">
                             <div class="subheader">Hours last year</div>
                             <div class="h2 mb-0">${Math.round(detail.hoursLastYear)}</div>
                             <div class="text-muted small">${Math.round(detail.hoursAllTime)} h all time</div>
                         </div></div>
                     </div>
                     <div class="col-6 col-md-3">
-                        <div class="card card-sm"><div class="card-body">
+                        <div class="card card-sm h-100"><div class="card-body">
                             <div class="subheader">Different users</div>
                             <div class="h2 mb-0">${detail.uniqueUsersLastYear}</div>
                             <div class="text-muted small">last year</div>
