@@ -295,3 +295,9 @@ fun changelogSections(
             return sections
         }
 }
+
+// Each integration test class starts its own Postgres container (a static @Container), so classes
+// share no state and can run in separate JVMs. Two forks overlap the Spring context startups.
+tasks.test {
+    maxParallelForks = 2
+}
