@@ -48,6 +48,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # the changelog is generated from git history at build time
+      # The integration tests start postgres:17.2 through Testcontainers, and a fresh runner has
+      # to download it (about 10s, which otherwise lands inside the first test class). Start the
+      # download now so it overlaps with the JDK/Gradle setup and the compile.
+      - name: Pre-pull the Testcontainers Postgres image
+        run: nohup docker pull postgres:17.2 > "$RUNNER_TEMP/docker-pull.log" 2>&1 &
       - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
