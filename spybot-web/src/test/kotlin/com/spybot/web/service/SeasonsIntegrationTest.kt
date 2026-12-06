@@ -62,7 +62,13 @@ class SeasonsIntegrationTest {
     @Test
     fun `monthly hours skip AFK, the running month and anything before 2016`() {
         val merged = dsl.fetchOne("insert into spybot_mergeduser (password, name) values ('', 'S') returning id")!!.get(0, Long::class.java)
-        val ts = dsl.fetchOne("insert into tsuser (name, clientid, merged_user_id) values ('S', 0, ?) returning id", merged)!!.get(0, Int::class.java)
+        val ts =
+            dsl
+                .fetchOne(
+                    "insert into tsuser (name, clientid, merged_user_id) values ('S', 0, ?) returning id",
+                    merged,
+                )!!
+                .get(0, Int::class.java)
         session(ts, "2024-01-10", 3)
         session(ts, "2024-01-20", 2)
         session(ts, "2024-01-21", 50, channel = 202)
@@ -78,10 +84,16 @@ class SeasonsIntegrationTest {
     fun `seasons average complete summers and winters only, current year compares to earlier years`() {
         val months =
             listOf(
-                MonthHours(2023, 12, 300.0, 5), MonthHours(2024, 1, 400.0, 5), MonthHours(2024, 2, 200.0, 5),
-                MonthHours(2024, 6, 100.0, 5), MonthHours(2024, 7, 200.0, 5), MonthHours(2024, 8, 300.0, 5),
-                MonthHours(2025, 6, 50.0, 5), MonthHours(2025, 7, 50.0, 5), // no August: incomplete summer
-                MonthHours(2025, 1, 500.0, 5), MonthHours(2026, 1, 700.0, 5),
+                MonthHours(2023, 12, 300.0, 5),
+                MonthHours(2024, 1, 400.0, 5),
+                MonthHours(2024, 2, 200.0, 5),
+                MonthHours(2024, 6, 100.0, 5),
+                MonthHours(2024, 7, 200.0, 5),
+                MonthHours(2024, 8, 300.0, 5),
+                MonthHours(2025, 6, 50.0, 5),
+                MonthHours(2025, 7, 50.0, 5), // no August: incomplete summer
+                MonthHours(2025, 1, 500.0, 5),
+                MonthHours(2026, 1, 700.0, 5),
             ).sortedWith(compareBy({ it.year }, { it.month }))
 
         val view = SeasonalQueries.build(months, LocalDate.of(2026, 3, 5))
