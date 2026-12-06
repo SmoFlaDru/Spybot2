@@ -8,6 +8,7 @@ time the changelog page groups these bullets by the master commit that added the
 git: each group shows the commit's short hash and date, and its tag if the commit has one.
 So a release is simply a tag on master.
 
+- Upgraded to Spring Boot 4.2.0; the passkey integration test now signs assertions with an increasing counter like a real authenticator, which the stricter counter check requires
 - Login page: replace the unusable passkey text field with a "Sign in with passkey" button that opens the passkey prompt, explain why passkeys are used, and show a message when it fails; the prod-to-local DB copy scripts now keep passkeys registered locally.
 - Fixed the charts after the ApexCharts 8 and Tabler 1.7 upgrades: the home page activity chart's idle bars turned silver instead of red, because ApexCharts misread Tabler's new color-mix() colors, and the trend widget's graph could go missing; chart colors are now resolved to plain rgb() values in one shared helper
 - The web image now ships curl so the Compose healthcheck is a plain `curl -f` against the actuator health endpoint instead of a hand-written HTTP request over bash's /dev/tcp
