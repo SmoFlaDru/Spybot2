@@ -42,9 +42,10 @@
         document.addEventListener("click", async (event) => {
             if (!event.target.closest('#addPasskeyButton, #passkeyPromptAdd')) return;
             try {
-                await passkeys.create();
-                document.querySelector('#passkeyPrompt')?.remove();
-                htmx.trigger(document.body, 'passkeys_changed');
+                if (await passkeys.create()) {
+                    document.querySelector('#passkeyPrompt')?.remove();
+                    htmx.trigger(document.body, 'passkeys_changed');
+                }
             } catch (error) {
                 alert("Could not add the passkey: " + error.message);
             }

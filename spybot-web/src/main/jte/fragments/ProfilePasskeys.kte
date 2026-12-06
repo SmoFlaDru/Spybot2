@@ -42,7 +42,7 @@
                     <td class="text-nowrap">
                         <a href="#" hx-get="/profile/passkey/${key.id}/rename" hx-target="closest tr" hx-swap="outerHTML">Rename</a>
                         &middot;
-                        <a href="#" class="text-danger" hx-delete="/profile/passkey/${key.id}" hx-confirm="Are you sure you want to delete the passkey?" hx-swap="none">Delete</a>
+                        <a href="#" class="text-danger" hx-delete="/profile/passkey/${key.id}" hx-confirm="${if (passkeys.size == 1) "This is your only passkey. After deleting it you can only log in with TeamSpeak until you add a new one. Delete it?" else "Are you sure you want to delete the passkey?"}" hx-swap="none">Delete</a>
                     </td>
                 </tr>
             @endfor

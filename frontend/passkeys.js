@@ -162,7 +162,7 @@ export const signIn = async () => {
     return 'Passkey sign-in failed. Please try again.';
 };
 
-/** Registers a new passkey for the logged-in user. Resolves on success, throws otherwise. */
+/** Registers a new passkey for the logged-in user. Resolves to true on success and to false when the user dismissed the prompt; throws otherwise. */
 export const create = async () => {
     const optionsJSON = await postJson('/webauthn/register/options');
 
@@ -173,11 +173,15 @@ export const create = async () => {
         if (error.name === 'InvalidStateError') {
             throw new Error('This authenticator is already registered for your account');
         }
+        // Closing or cancelling the browser's prompt is a choice, not a failure.
+        if (error.name === 'NotAllowedError' || error.name === 'AbortError') {
+            return false;
+        }
         throw error;
     }
 
     await postJson('/webauthn/register', {publicKey: {credential, label: describeThisDevice()}});
-    return 'Success!';
+    return true;
 }
 
 /** Whether this browser can create a passkey on this device at all (drives the post-login prompt). */
