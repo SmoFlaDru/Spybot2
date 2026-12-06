@@ -140,6 +140,7 @@ data class WeekComparisonPoint(
 )
 
 data class ChannelPopularityEntry(
+    val id: Int,
     val name: String,
     val percentage: Double,
 )

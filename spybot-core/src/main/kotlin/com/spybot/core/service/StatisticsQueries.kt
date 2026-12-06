@@ -367,7 +367,7 @@ class StatisticsQueries(
                 """
                 WITH unfiltered AS (
                     SELECT ROUND(SUM(EXTRACT(EPOCH FROM AGE(endtime, starttime)) / 3600)) AS hours,
-                        tschannel.name
+                        tschannel.name, tschannel.id
                     FROM tsuseractivity
                     INNER JOIN tschannel ON tsuseractivity.cid = tschannel.id
                     WHERE starttime > NOW() - INTERVAL '1 YEAR'
@@ -380,6 +380,7 @@ class StatisticsQueries(
                     SELECT SUM(hours) AS hours FROM absolute
                 )
                 SELECT
+                    absolute.id,
                     absolute.name,
                     100 * absolute.hours / total_hours.hours AS percentage
                 FROM absolute, total_hours
@@ -387,6 +388,7 @@ class StatisticsQueries(
                 """.trimIndent(),
             ).map {
                 ChannelPopularityEntry(
+                    id = it.int("id"),
                     name = unescapeTeamSpeak(it.string("name")),
                     percentage = it.double("percentage"),
                 )

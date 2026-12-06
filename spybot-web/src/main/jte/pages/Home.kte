@@ -421,7 +421,7 @@
                     <h3 class="card-title my-2">Channel popularity</h3>
                 </div>
                 <div class="card-body">
-                    <div id="chart-channel-tree-map" class="chart-lg"></div>
+                    <div id="chart-channel-tree-map" class="chart-lg" style="cursor: pointer;"></div>
                 </div>
             </div>
             <script>
@@ -433,16 +433,28 @@
                     const raw_data = [
                         @for(entry in home.channelPopularity)
                         {
+                            id: ${entry.id},
                             name: '${entry.name}',
                             percentage: $unsafe{entry.percentage.toString()},
                         },
                         @endfor
                     ]
 
+                    const channelIds = Object.fromEntries(raw_data.map(o => [o.name, o.id]));
+
                     const chartOptions = () => {
                         return {
                             chart: {
                                 type: 'treemap',
+                                events: {
+                                    // A tile opens the channel page with that channel highlighted.
+                                    dataPointSelection: (event, chartContext, config) => {
+                                        const point = config.w.config.series[config.seriesIndex].data[config.dataPointIndex];
+                                        if (point && channelIds[point.x] !== undefined) {
+                                            window.location.href = '/channels?channel=' + channelIds[point.x];
+                                        }
+                                    },
+                                },
                                 toolbar: {
                                     show: false,
                                 },
