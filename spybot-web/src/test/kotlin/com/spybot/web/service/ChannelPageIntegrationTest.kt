@@ -49,7 +49,12 @@ class ChannelPageIntegrationTest {
 
     @BeforeEach
     fun setUp() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder>(springSecurity()).build()
+        mvc =
+            MockMvcBuilders
+                .webAppContextSetup(
+                    context,
+                ).apply<org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder>(springSecurity())
+                .build()
         dsl.execute("delete from tsuseractivity")
         for ((id, name) in listOf(lobby to "Lobby", raid to "Raid\\sRoom", afk to "AFK", spacer to "[spacer1]Fun")) {
             dsl.execute(
@@ -186,9 +191,27 @@ class ChannelPageIntegrationTest {
 
     @Test
     fun `unknown channel is 404 and a malformed id is 400`() {
-        assertEquals(404, mvc.get("/channels?channel=424242").andReturn().response.status)
-        assertEquals(404, mvc.get("/channels?channel=$spacer").andReturn().response.status)
-        assertEquals(400, mvc.get("/channels?channel=abc").andReturn().response.status)
+        assertEquals(
+            404,
+            mvc
+                .get("/channels?channel=424242")
+                .andReturn()
+                .response.status,
+        )
+        assertEquals(
+            404,
+            mvc
+                .get("/channels?channel=$spacer")
+                .andReturn()
+                .response.status,
+        )
+        assertEquals(
+            400,
+            mvc
+                .get("/channels?channel=abc")
+                .andReturn()
+                .response.status,
+        )
     }
 
     @Test
@@ -199,7 +222,11 @@ class ChannelPageIntegrationTest {
         assertEquals(200, home.status)
         assertTrue("/channels?channel=" in home.contentAsString, "treemap click handler: " + home.contentAsString.take(300))
         assertTrue(
-            "/channels?channel=$lobby" in mvc.get("/live/").andReturn().response.contentAsString,
+            "/channels?channel=$lobby" in
+                mvc
+                    .get("/live/")
+                    .andReturn()
+                    .response.contentAsString,
             "live page lists channels as links",
         )
     }
