@@ -100,3 +100,4 @@ class LegacyDatasourceConfig {
         return Files.readString(file).trim().ifBlank { null }
     }
 }
+// ci-timing experiment: forces a recompile
