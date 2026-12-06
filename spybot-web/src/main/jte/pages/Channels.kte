@@ -107,7 +107,7 @@
                                 <a href="/u/${user.userId}" class="list-group-item list-group-item-action d-flex align-items-center">
                                     <span class="text-muted me-3" style="min-width: 1.5em;">${index + 1}</span>
                                     <span class="flex-fill">${user.userName}</span>
-                                    <span class="text-muted small me-3">${user.visitDays} days</span>
+                                    <span class="text-muted small me-3">${user.visitDays} ${if (user.visitDays == 1) "day" else "days"}</span>
                                     <span class="fw-bold">${formatDuration(user.hours * 3600)}</span>
                                 </a>
                             @endfor
