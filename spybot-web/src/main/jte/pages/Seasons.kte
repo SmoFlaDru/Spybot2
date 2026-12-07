@@ -1,0 +1,108 @@
+@param chrome: com.spybot.web.jte.PageChrome
+@param view: com.spybot.core.model.SeasonalView
+@template.layout.Base(title = "Seasons", chrome = chrome, activePage = "seasons", content = @`
+    <div class="row row-cards">
+        <div class="col-12">
+            <div class="alert alert-info mb-0">
+                Prototype: online hours (AFK channels excluded) by month since 2016, from the session history.
+                The running month is left out until it is complete.
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">Summer vs winter</h3></div>
+                <div class="card-body">
+                    <div class="text-muted small mb-2">Average hours per month; summer is Jun-Aug, winter is Dec-Feb (winter 2024 = Dec 2024 to Feb 2025).</div>
+                    <div id="seasons-chart"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">${view.currentYear} against earlier years</h3></div>
+                <div class="card-body">
+                    <div class="text-muted small mb-2">Bars: this year. Line: average of the earlier years that have data for the month.</div>
+                    <div id="year-vs-past-chart"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">Every year, month by month</h3></div>
+                <div class="card-body"><div id="years-chart"></div></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        onChartReady(() => {
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const num = v => v === null || v === undefined ? null : Math.round(v);
+            const years = [@for(y in view.years)${y},@endfor];
+            const months = [@for(m in view.months){y: ${m.year}, m: ${m.month}, h: ${Math.round(m.hours)}},@endfor];
+            const seasons = [@for(s in view.seasons){y: ${s.year}, winter: ${if (s.winterAvg != null) Math.round(s.winterAvg!!).toString() else "null"}, summer: ${if (s.summerAvg != null) Math.round(s.summerAvg!!).toString() else "null"}},@endfor];
+            const comparison = [@for(c in view.currentYearVsPast){m: ${c.month}, cur: ${if (c.current != null) Math.round(c.current!!).toString() else "null"}, past: ${if (c.pastAverage != null) Math.round(c.pastAverage!!).toString() else "null"}},@endfor];
+            const mode = () => isDarkMode() ? 'dark' : 'light';
+            const base = {fontFamily: 'inherit', parentHeightOffset: 0, toolbar: {show: false}};
+
+            const seasonOptions = () => ({
+                chart: {...base, type: 'bar', height: 320, toolbar: {show: false}},
+                series: [
+                    {name: 'Summer', data: seasons.map(s => ({x: String(s.y), y: s.summer}))},
+                    {name: 'Winter', data: seasons.map(s => ({x: String(s.y), y: s.winter}))},
+                ],
+                colors: [chartColor('orange'), chartColor('primary')],
+                plotOptions: {bar: {borderRadius: 2, columnWidth: '70%'}},
+                dataLabels: {enabled: false},
+                tooltip: {theme: mode(), y: {formatter: v => v + ' h / month'}},
+                theme: {mode: mode()},
+                grid: {strokeDashArray: 4},
+                legend: {position: 'top'},
+            });
+
+            const pastOptions = () => ({
+                chart: {...base, type: 'line', height: 320, toolbar: {show: false}},
+                series: [
+                    {name: '${view.currentYear}', type: 'column', data: comparison.map(c => num(c.cur))},
+                    {name: 'Earlier years (avg)', type: 'line', data: comparison.map(c => num(c.past))},
+                ],
+                colors: [chartColor('primary'), chartColor('red')],
+                stroke: {width: [0, 3], curve: 'smooth'},
+                plotOptions: {bar: {borderRadius: 2, columnWidth: '60%'}},
+                xaxis: {categories: monthNames},
+                dataLabels: {enabled: false},
+                tooltip: {theme: mode(), shared: true, y: {formatter: v => v === null ? '-' : v + ' h'}},
+                theme: {mode: mode()},
+                grid: {strokeDashArray: 4},
+                legend: {position: 'top'},
+            });
+
+            const yearsOptions = () => ({
+                chart: {...base, type: 'line', height: 380, toolbar: {show: false}},
+                series: years.map(y => ({
+                    name: String(y),
+                    data: monthNames.map((_, i) => {
+                        const hit = months.find(m => m.y === y && m.m === i + 1);
+                        return hit ? hit.h : null;
+                    }),
+                })),
+                stroke: {width: years.map(y => y === years[years.length - 1] ? 4 : 2), curve: 'smooth'},
+                xaxis: {categories: monthNames},
+                dataLabels: {enabled: false},
+                tooltip: {theme: mode(), shared: true, y: {formatter: v => v === null ? '-' : v + ' h'}},
+                theme: {mode: mode(), palette: 'palette1'},
+                grid: {strokeDashArray: 4},
+                legend: {position: 'bottom'},
+            });
+
+            const charts = [];
+            onChartRenderTrigger(true, () => {
+                charts.splice(0).forEach(c => c.destroy());
+                [['seasons-chart', seasonOptions], ['year-vs-past-chart', pastOptions], ['years-chart', yearsOptions]].forEach(([id, options]) => {
+                    const chart = new ApexCharts(document.getElementById(id), options());
+                    chart.render();
+                    charts.push(chart);
+                });
+            });
+        });
+    </script>
+`)
