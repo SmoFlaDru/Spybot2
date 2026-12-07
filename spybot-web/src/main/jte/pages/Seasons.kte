@@ -47,8 +47,8 @@
             const seasonOptions = () => ({
                 chart: {...base, type: 'bar', height: 320, toolbar: {show: false}},
                 series: [
-                    {name: 'Summer', data: seasons.filter(s => s.summer !== null).map(s => ({x: String(s.y), y: s.summer}))},
-                    {name: 'Winter', data: seasons.filter(s => s.winter !== null).map(s => ({x: String(s.y), y: s.winter}))},
+                    {name: 'Summer', data: seasons.map(s => ({x: String(s.y), y: s.summer}))},
+                    {name: 'Winter', data: seasons.map(s => ({x: String(s.y), y: s.winter}))},
                 ],
                 colors: [chartColor('orange'), chartColor('primary')],
                 plotOptions: {bar: {borderRadius: 2, columnWidth: '70%'}},
