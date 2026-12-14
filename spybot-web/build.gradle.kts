@@ -14,7 +14,7 @@ plugins {
     id("org.springframework.boot")
     id("io.spring.dependency-management")
     id("gg.jte.gradle")
-    id("com.gorylenko.gradle-git-properties") version "4.0.1"
+    id("com.gorylenko.gradle-git-properties") version "4.0.2"
 }
 
 dependencyManagement {
