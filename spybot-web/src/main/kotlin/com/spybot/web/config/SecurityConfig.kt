@@ -85,6 +85,7 @@ class SecurityConfig(
                         "/live/",
                         "/timeline",
                         "/halloffame",
+                        "/channels",
                         "/changelog",
                         "/login",
                         "/login_teamspeak",

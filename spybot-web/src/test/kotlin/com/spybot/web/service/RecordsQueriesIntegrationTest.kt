@@ -93,22 +93,50 @@ class RecordsQueriesIntegrationTest {
         session(bobTs, at(today.minusDays(30), 20), 1.0)
         session(bobTs, at(today.minusDays(29), 20), 1.0)
         session(bobTs, at(today.minusDays(27), 20), 1.0)
-        // Carol: only AFK, which never counts.
+        // Carol: only AFK, which counts like any other channel.
         for (d in 0..5) session(carolTs, at(today.minusDays(d.toLong()), 20), 1.0, channel = afk)
 
         val records = recordsQueries.records()
 
         assertEquals(
-            listOf(alice to 3, bob to 2),
+            listOf(carol to 6, alice to 3, bob to 2),
             records.longestStreaks.map {
                 it.userId to it.length
             },
-            "each user's best run, longest first",
+            "each user's best run, longest first, AFK days included",
         )
-        assertEquals(today.minusDays(42), records.longestStreaks.first().startDay)
-        assertEquals(today.minusDays(40), records.longestStreaks.first().endDay)
-        assertEquals(listOf(alice to 2), records.currentStreaks.map { it.userId to it.length }, "only Alice's run reaches yesterday")
-        assertTrue(records.longestStreaks.none { it.userId == carol }, "AFK-only days are not a streak")
+        val aliceBest = records.longestStreaks.first { it.userId == alice }
+        assertEquals(today.minusDays(42), aliceBest.startDay)
+        assertEquals(today.minusDays(40), aliceBest.endDay)
+        assertEquals(
+            listOf(carol to 6, alice to 2),
+            records.currentStreaks.map { it.userId to it.length },
+            "Alice's and Carol's runs reach today; Bob's ended long ago",
+        )
+    }
+
+    @Test
+    fun `user page streak is the hall of fame streak, AFK days included`() {
+        val today = LocalDate.now(ZoneOffset.UTC)
+        val (alice, aliceTs) = newUser("Alice")
+        // 2 days in the lobby, a day only in AFK in between/after: one unbroken run of 4.
+        session(aliceTs, at(today.minusDays(10), 20), 1.0)
+        session(aliceTs, at(today.minusDays(9), 20), 1.0)
+        session(aliceTs, at(today.minusDays(8), 20), 1.0, channel = afk)
+        session(aliceTs, at(today.minusDays(7), 20), 1.0, channel = afk)
+        // A gap, then a shorter run.
+        session(aliceTs, at(today.minusDays(3), 20), 1.0)
+
+        val best = recordsQueries.bestStreak(alice)!!
+        val hall = recordsQueries.records().longestStreaks.single { it.userId == alice }
+
+        assertEquals(4, best.length)
+        assertEquals(today.minusDays(10), best.startDay)
+        assertEquals(today.minusDays(7), best.endDay)
+        assertEquals(hall.length, best.length)
+        assertEquals(hall.startDay, best.startDay)
+        assertEquals(hall.endDay, best.endDay)
+        assertNull(recordsQueries.bestStreak(alice + 1000))
     }
 
     @Test

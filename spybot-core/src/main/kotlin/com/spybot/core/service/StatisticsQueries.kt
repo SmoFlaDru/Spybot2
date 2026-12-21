@@ -25,7 +25,6 @@ import com.spybot.core.model.MonthActivityPoint
 import com.spybot.core.model.RecentEventView
 import com.spybot.core.model.RecentEventsPayload
 import com.spybot.core.model.SelectorOption
-import com.spybot.core.model.StreakView
 import com.spybot.core.model.TimeRangeView
 import com.spybot.core.model.TimelineEntry
 import com.spybot.core.model.TimelineUserSeries
@@ -46,7 +45,6 @@ import org.jooq.Records.mapping
 import org.jooq.impl.DSL
 import org.springframework.stereotype.Service
 import java.sql.Timestamp
-import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import kotlin.math.roundToInt
@@ -369,7 +367,7 @@ class StatisticsQueries(
                 """
                 WITH unfiltered AS (
                     SELECT ROUND(SUM(EXTRACT(EPOCH FROM AGE(endtime, starttime)) / 3600)) AS hours,
-                        tschannel.name
+                        tschannel.name, tschannel.id
                     FROM tsuseractivity
                     INNER JOIN tschannel ON tsuseractivity.cid = tschannel.id
                     WHERE starttime > NOW() - INTERVAL '1 YEAR'
@@ -382,6 +380,7 @@ class StatisticsQueries(
                     SELECT SUM(hours) AS hours FROM absolute
                 )
                 SELECT
+                    absolute.id,
                     absolute.name,
                     100 * absolute.hours / total_hours.hours AS percentage
                 FROM absolute, total_hours
@@ -389,6 +388,7 @@ class StatisticsQueries(
                 """.trimIndent(),
             ).map {
                 ChannelPopularityEntry(
+                    id = it.int("id"),
                     name = unescapeTeamSpeak(it.string("name")),
                     percentage = it.double("percentage"),
                 )
@@ -562,49 +562,7 @@ class StatisticsQueries(
                 userId,
             ) ?: return null
 
-        val streak =
-            dsl
-                .fetchOne(
-                    """
-                    WITH dates AS (
-                        SELECT DISTINCT CAST(tsuseractivity.starttime AS DATE) AS day
-                        FROM tsuseractivity
-                        INNER JOIN tsuser ON tsuserid = tsuser.id
-                        WHERE merged_user_id = ?
-                    ),
-                    cte AS (
-                        SELECT
-                            day,
-                            COALESCE(DATE(day) > DATE(LAG(day, 1) OVER (ORDER BY day)) + INTERVAL '1 DAY', true) AS startsstreak
-                        FROM dates
-                    ),
-                    result AS (
-                        SELECT
-                            dates.day AS start_day,
-                            SUM(startsstreak::int) AS streakgroup,
-                            ROW_NUMBER() OVER (PARTITION BY SUM(startsstreak::int) ORDER BY dates.day) AS runningstreaklength,
-                            COUNT(*) OVER (PARTITION BY SUM(startsstreak::int)) AS totalstreaklength
-                        FROM dates
-                        JOIN cte ON dates.day >= cte.day AND cte.startsstreak = true
-                        GROUP BY dates.day
-                        ORDER BY dates.day
-                    )
-                    SELECT start_day,
-                           start_day + make_interval(days => totalstreaklength::int - 1) AS end_day,
-                           totalstreaklength AS length
-                    FROM result
-                    WHERE runningstreaklength = 1
-                    ORDER BY totalstreaklength DESC, start_day DESC
-                    LIMIT 1
-                    """.trimIndent(),
-                    userId,
-                )?.let {
-                    StreakView(
-                        startDay = it.localDate("start_day") ?: LocalDate.now(),
-                        endDay = it.localDate("end_day") ?: LocalDate.now(),
-                        length = it.int("length"),
-                    )
-                }
+        val streak = recordsQueries.bestStreak(userId)
 
         val months =
             dsl

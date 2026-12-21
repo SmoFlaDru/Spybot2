@@ -11,7 +11,7 @@
                     </span>
 
                     <div class="col text-truncate">
-                        <span class="text-reset d-block">${channel.name}</span>
+                        <a href="/channels?channel=${channel.id}" class="text-reset d-block text-decoration-none" title="Channel statistics">${channel.name}</a>
                     </div>
                 </div>
             </div>

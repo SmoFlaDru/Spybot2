@@ -220,6 +220,10 @@ class WebauthnPasskeyIntegrationTest {
         private val keyPair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
         val credentialId: Bytes = Bytes.random()
 
+        // Like a real authenticator, count every assertion it signs: the relying party rejects a
+        // counter that does not go up as a cloned authenticator.
+        private var lastSignCount = 0L
+
         fun credentialRecord(userHandle: Bytes): ImmutableCredentialRecord {
             val cose = EC2COSEKey.create(keyPair.public as ECPublicKey, COSEAlgorithmIdentifier.ES256)
             val objectConverter = ObjectConverter()
@@ -265,7 +269,7 @@ class WebauthnPasskeyIntegrationTest {
 
         fun assertion(
             userHandle: Bytes,
-            signCount: Long = 1,
+            signCount: Long = ++lastSignCount,
         ): RelyingPartyAuthenticationRequest {
             val challenge = Bytes.random()
             val requestOptions =

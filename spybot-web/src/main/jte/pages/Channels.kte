@@ -1,0 +1,213 @@
+@import com.spybot.web.jte.formatDay
+@import com.spybot.web.jte.formatDuration
+@param chrome: com.spybot.web.jte.PageChrome
+@param ranking: List<com.spybot.core.model.ChannelRankEntry>
+@param detail: com.spybot.core.model.ChannelDetailView?
+@template.layout.Base(title = if (detail != null) detail.name else "Channels", chrome = chrome, activePage = "channels", content = @`
+    <div class="row row-cards">
+        <div class="col-lg-8">
+            @if(detail == null)
+                <div class="card">
+                    <div class="card-body text-center text-muted">
+                        Pick a channel from the list to see who uses it, when it is busy and how popular it is.
+                        Channels you click on the home page open here too.
+                    </div>
+                </div>
+            @else
+                <div class="d-flex align-items-center mb-3">
+                    <svg width="32" height="32" class="icon me-2"><use xlink:href="/tabler-sprite.svg#tabler-home-2"/></svg>
+                    <h2 class="m-0">${detail.name}</h2>
+                    @if(detail.inactive)<span class="badge bg-red-lt ms-3">inactive channel</span>@endif
+                </div>
+
+                <div class="row row-cards mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="card card-sm h-100"><div class="card-body">
+                            <div class="subheader">Rank (last year)</div>
+                            <div class="h2 mb-0" id="channel-rank">@if(detail.rank != null)#${detail.rank} <span class="text-muted small">of ${detail.channelCount}</span>@else<span class="text-muted">unused</span>@endif</div>
+                        </div></div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card card-sm h-100"><div class="card-body">
+                            <div class="subheader">Share of all time spent</div>
+                            <div class="h2 mb-0">${"%.1f".format(detail.sharePercent)}%</div>
+                        </div></div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card card-sm h-100"><div class="card-body">
+                            <div class="subheader">Hours last year</div>
+                            <div class="h2 mb-0">${Math.round(detail.hoursLastYear)}</div>
+                            <div class="text-muted small">${Math.round(detail.hoursAllTime)} h all time</div>
+                        </div></div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card card-sm h-100"><div class="card-body">
+                            <div class="subheader">Different users</div>
+                            <div class="h2 mb-0">${detail.uniqueUsersLastYear}</div>
+                            <div class="text-muted small">last year</div>
+                        </div></div>
+                    </div>
+                </div>
+
+                <div class="row row-cards mb-3">
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header"><h3 class="card-title">Right now</h3></div>
+                            <div class="card-body">
+                                @if(detail.occupants.isEmpty())
+                                    <span class="text-muted">Nobody is in this channel.</span>
+                                @else
+                                    @for(occupant in detail.occupants)
+                                        <div>
+                                            @if(occupant.mergedUserId != null)
+                                                <a href="/u/${occupant.mergedUserId}">${occupant.name}</a>
+                                            @else
+                                                ${occupant.name}
+                                            @endif
+                                        </div>
+                                    @endfor
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header"><h3 class="card-title">Records</h3></div>
+                            <div class="card-body">
+                                <div class="datagrid">
+                                    <div class="datagrid-item">
+                                        <div class="datagrid-title">Most users at once (last year)</div>
+                                        <div class="datagrid-content">
+                                            @if(detail.peak != null)
+                                                ${detail.peak!!.clients} on ${formatDay(detail.peak!!.at.toLocalDate())}
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <div class="datagrid-item">
+                                        <div class="datagrid-title">First activity</div>
+                                        <div class="datagrid-content">
+                                            @if(detail.firstActivity != null)${formatDay(detail.firstActivity!!.toLocalDate())}@else<span class="text-muted">-</span>@endif
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><h3 class="card-title">Most frequent users (last year)</h3></div>
+                    @if(detail.topUsers.isEmpty())
+                        <div class="card-body text-muted">Nobody spent time here in the last year.</div>
+                    @else
+                        <div class="list-group list-group-flush list-group-hoverable" id="channel-top-users">
+                            @for((index, user) in detail.topUsers.withIndex())
+                                <a href="/u/${user.userId}" class="list-group-item list-group-item-action d-flex align-items-center">
+                                    <span class="text-muted me-3" style="min-width: 1.5em;">${index + 1}</span>
+                                    <span class="flex-fill">${user.userName}</span>
+                                    <span class="text-muted small me-3">${user.visitDays} ${if (user.visitDays == 1) "day" else "days"}</span>
+                                    <span class="fw-bold">${formatDuration(user.hours * 3600)}</span>
+                                </a>
+                            @endfor
+                        </div>
+                    @endif
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><h3 class="card-title">Activity over the last 12 months</h3></div>
+                    <div class="card-body"><div id="channel-months-chart"></div></div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><h3 class="card-title">When is it busy? <span class="text-muted small ms-2">hours by weekday and time of day (server time)</span></h3></div>
+                    <div class="card-body"><div id="channel-heatmap"></div></div>
+                </div>
+
+                @if(!detail.related.isEmpty())
+                    <div class="card mb-3">
+                        <div class="card-header"><h3 class="card-title">Regulars also hang out in</h3></div>
+                        <div class="list-group list-group-flush list-group-hoverable">
+                            @for(other in detail.related)
+                                <a href="/channels?channel=${other.id}" class="list-group-item list-group-item-action d-flex">
+                                    <span class="flex-fill">${other.name}</span>
+                                    <span class="text-muted small">${other.sharedUsers} shared users</span>
+                                </a>
+                            @endfor
+                        </div>
+                    </div>
+                @endif
+
+                <script>
+                    onChartReady(() => {
+                        const months = [@for(point in detail.months){x: '${point.month}', y: ${"%.1f".format(java.util.Locale.ROOT, point.hours)}},@endfor];
+                        const heat = [@for(cell in detail.heat){d: ${cell.weekday}, h: ${cell.hour}, v: ${"%.2f".format(java.util.Locale.ROOT, cell.hours)}},@endfor];
+                        const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+                        const monthsOptions = () => ({
+                            chart: {type: 'bar', height: 260, toolbar: {show: false}, fontFamily: 'inherit', parentHeightOffset: 0},
+                            series: [{name: 'Hours', data: months}],
+                            colors: [chartColor('primary')],
+                            plotOptions: {bar: {borderRadius: 3, columnWidth: '60%'}},
+                            dataLabels: {enabled: false},
+                            xaxis: {type: 'category'},
+                            yaxis: {labels: {formatter: v => v.toFixed(0)}},
+                            tooltip: {theme: isDarkMode() ? 'dark' : 'light', y: {formatter: v => v.toFixed(1) + ' h'}},
+                            theme: {mode: isDarkMode() ? 'dark' : 'light'},
+                            grid: {strokeDashArray: 4},
+                        });
+
+                        const heatOptions = () => {
+                            const max = Math.max(1, ...heat.map(c => c.v));
+                            const series = weekdays.map((name, index) => ({
+                                name,
+                                data: Array.from({length: 24}, (_, hour) => {
+                                    const cell = heat.find(c => c.d === index + 1 && c.h === hour);
+                                    return {x: String(hour).padStart(2, '0'), y: cell ? cell.v : 0};
+                                }),
+                            })).reverse();
+                            return {
+                                chart: {type: 'heatmap', height: 300, toolbar: {show: false}, zoom: {enabled: false}, fontFamily: 'inherit', parentHeightOffset: 0},
+                                series,
+                                dataLabels: {enabled: false},
+                                colors: [chartColor('primary')],
+                                plotOptions: {heatmap: {radius: 2, enableShades: true, shadeIntensity: 0.8, colorScale: {min: 0, max}}},
+                                stroke: {width: 3, colors: [resolveCssColor(getComputedStyle(document.body).getPropertyValue('--tblr-bg-surface'))]},
+                                tooltip: {theme: isDarkMode() ? 'dark' : 'light', y: {formatter: v => v.toFixed(1) + ' h'}},
+                                theme: {mode: isDarkMode() ? 'dark' : 'light'},
+                                legend: {show: false},
+                            };
+                        };
+
+                        let monthsChart = null, heatChart = null;
+                        onChartRenderTrigger(true, () => {
+                            if (monthsChart !== null) monthsChart.destroy();
+                            if (heatChart !== null) heatChart.destroy();
+                            monthsChart = new ApexCharts(document.getElementById('channel-months-chart'), monthsOptions());
+                            monthsChart.render();
+                            heatChart = new ApexCharts(document.getElementById('channel-heatmap'), heatOptions());
+                            heatChart.render();
+                        });
+                    });
+                </script>
+            @endif
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">All channels <span class="text-muted small ms-2">last year</span></h3></div>
+                <div class="list-group list-group-flush list-group-hoverable" id="channel-ranking">
+                    @for(entry in ranking)
+                        <a href="/channels?channel=${entry.id}"
+                           class="${if (detail != null && detail.id == entry.id) "list-group-item list-group-item-action d-flex active" else "list-group-item list-group-item-action d-flex"}">
+                            <span class="me-2 text-muted" style="min-width: 1.8em;">${entry.rank}</span>
+                            <span class="flex-fill text-truncate">${entry.name}</span>
+                            <span class="small">${"%.1f".format(entry.sharePercent)}%</span>
+                        </a>
+                    @endfor
+                </div>
+            </div>
+        </div>
+    </div>
+`)

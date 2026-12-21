@@ -12,6 +12,7 @@ import com.spybot.core.model.PeakUsersRecord
 import com.spybot.core.model.PersonalBests
 import com.spybot.core.model.RecordsView
 import com.spybot.core.model.StreakRecord
+import com.spybot.core.model.StreakView
 import com.spybot.core.model.UserRecord
 import com.spybot.core.teamspeak.unescapeTeamSpeak
 import org.jooq.DSLContext
@@ -80,9 +81,14 @@ class RecordsQueries(
      * number (per user, ordered by day) from the day itself gives the same value for every day
      * of one unbroken run. A session counts for the day it started on, like the streak on the
      * user page. Each user appears once with their best run; current streaks are those still
-     * alive today or yesterday (a user can only have one of those).
+     * alive today or yesterday (a user can only have one of those). AFK channels count like any
+     * other: being logged in on any day keeps the streak alive. This is the one streak query for
+     * both the hall of fame and the user page ([bestStreak], which passes [userId]).
      */
-    private fun streaks(currentOnly: Boolean): List<StreakRecord> =
+    private fun streaks(
+        currentOnly: Boolean,
+        userId: Long? = null,
+    ): List<StreakRecord> =
         dsl
             .fetch(
                 """
@@ -90,7 +96,7 @@ class RecordsQueries(
                 days AS (
                     SELECT DISTINCT user_id, starttime::date AS day
                     FROM sessions
-                    WHERE NOT afk
+                    ${if (userId != null) "WHERE user_id = $userId" else ""}
                 ),
                 grouped AS (
                     SELECT user_id, day, day - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day))::int AS island
@@ -122,6 +128,12 @@ class RecordsQueries(
                     length = it.int("length"),
                 )
             }
+
+    /** The user's longest run of consecutive days online, the same semantics as the hall of fame. */
+    fun bestStreak(userId: Long): StreakView? =
+        streaks(currentOnly = false, userId = userId).firstOrNull()?.let {
+            StreakView(startDay = it.startDay, endDay = it.endDay, length = it.length)
+        }
 
     /** Each user's single longest session, top [TOP_N] users. */
     private fun longestSessions(): List<UserRecord> =

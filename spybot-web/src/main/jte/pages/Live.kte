@@ -19,7 +19,7 @@
             <tr><td><b>TS3</b></td></tr>
             @for(channel in channels)
                 @if(channel.name != null && !channel.name!!.contains("spacer"))
-                    <tr><td>${channel.name}</td></tr>
+                    <tr><td><a href="/channels?channel=${channel.id}">${channel.name}</a></td></tr>
                     @for(client in clients)
                         @if(channel.id == client.channelId)
                             <tr><td style="padding-left:15px;">-->${client.name ?: ""}</td></tr>

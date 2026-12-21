@@ -98,7 +98,7 @@ class PageControllerTest {
                         deltaPercent = "+33%",
                     ),
                 weekComparison = emptyList(),
-                channelPopularity = listOf(ChannelPopularityEntry(name = "Lobby", percentage = 50.0)),
+                channelPopularity = listOf(ChannelPopularityEntry(id = 1, name = "Lobby", percentage = 50.0)),
                 recentEvents =
                     RecentEventsPayload(
                         events =
@@ -151,7 +151,7 @@ class PageControllerTest {
                             hoursCompare = null,
                         ),
                     ),
-                channelPopularity = listOf(ChannelPopularityEntry(name = "Lobby", percentage = 9.9E-4)),
+                channelPopularity = listOf(ChannelPopularityEntry(id = 1, name = "Lobby", percentage = 9.9E-4)),
                 recentEvents = RecentEventsPayload(events = emptyList(), hasMore = false, start = 0),
             )
         Mockito.`when`(pageService.loggedInUser(null)).thenReturn(null)
