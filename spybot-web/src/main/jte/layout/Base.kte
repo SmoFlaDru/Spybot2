@@ -20,6 +20,10 @@
     !{val assetVersion = if (commitHash != null) "?v=" + commitHash else ""}
     <!-- Static assets are browser-cached for a day and their names aren't content-hashed, so the
          commit hash in the query string is what makes a deploy's changed assets reach browsers. -->
+    <!-- Firefox reveals the new page as soon as the stylesheets are in, often while the body is still
+         parsing, so the page-content/nav-indicator view-transition names would not exist yet and the
+         slide would silently degrade to a fade. Block the first render until #page-content is parsed. -->
+    <link rel="expect" href="#page-content" blocking="render">
     <link rel="stylesheet" href="/main.css${assetVersion}">
     <link rel="stylesheet" href="/styles.css${assetVersion}">
     <script src="/early.js${assetVersion}"></script>
@@ -185,7 +189,7 @@
             </div>
         </header>
     </div>
-    <div class="page-wrapper">
+    <div class="page-wrapper" id="page-content">
         <div class="page-body">
             <div class="container-xl">
                 ${content}
