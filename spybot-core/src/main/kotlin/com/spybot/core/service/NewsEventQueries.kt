@@ -7,6 +7,7 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Records.mapping
 import org.jooq.impl.DSL
+import org.jooq.impl.SQLDataType
 import org.springframework.stereotype.Service
 
 /** News events shown on the home page: admin CRUD plus the create used by the weekly awards job. */
@@ -77,7 +78,7 @@ class NewsEventQueries(
             .insertInto(SPYBOT_NEWSEVENT)
             .set(SPYBOT_NEWSEVENT.TEXT, text)
             .set(SPYBOT_NEWSEVENT.WEBSITE_LINK, websiteLink)
-            .set(SPYBOT_NEWSEVENT.DATE, DSL.currentOffsetDateTime())
+            .set(SPYBOT_NEWSEVENT.DATE, CLOCK_TIMESTAMP)
             .execute()
     }
 
@@ -90,4 +91,10 @@ class NewsEventQueries(
         )
 
     private val toNewsEvent = mapping(::AdminNewsEventRow)
+
+    private companion object {
+        // CURRENT_TIMESTAMP is fixed for a whole transaction, which would give the weekly award
+        // events identical dates and leave their order on the home page undefined.
+        val CLOCK_TIMESTAMP = DSL.field("clock_timestamp()", SQLDataType.TIMESTAMPWITHTIMEZONE)
+    }
 }
