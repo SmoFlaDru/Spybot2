@@ -19,7 +19,8 @@ class AwardService(
     @Transactional
     fun runEndOfWeekAwards(): Int {
         val candidates = statisticsQueries.weeklyAwardCandidates().take(3)
-        candidates.forEachIndexed { index, candidate ->
+        // Third place first: the home page lists the newest event on top, so gold has to be created last.
+        candidates.withIndex().reversed().forEach { (index, candidate) ->
             val points = 3 - index
             awardQueries.createAward(candidate.userId, points)
             newsEventQueries.createNewsEvent(
