@@ -23,6 +23,7 @@ class PasskeyLoginSuccessHandler(
         response: HttpServletResponse,
         authentication: Authentication,
     ) {
+        LoginDetails.record(request, LoginMethod.PASSKEY)
         val redirectUrl = postLoginRedirect.consume(request, response, fallback = DEFAULT_LANDING_PAGE)
         response.status = HttpServletResponse.SC_OK
         response.contentType = MediaType.APPLICATION_JSON_VALUE

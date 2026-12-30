@@ -1,0 +1,46 @@
+@param sessions: List<com.spybot.web.security.LoginSession>
+<div class="card">
+    <div class="card-header">Login sessions</div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+            <tr>
+                <th>Device</th>
+                <th>Signed in with</th>
+                <th>Signed in</th>
+                <th>Last active</th>
+                <th class="w-1"></th>
+            </tr>
+            </thead>
+            <tbody>
+            @for(session in sessions)
+                <tr>
+                    <td class="text-nowrap">
+                        ${session.device}
+                        @if(session.current)
+                            <span class="badge bg-green-lt ms-1">This session</span>
+                        @endif
+                    </td>
+                    <td class="text-secondary">${session.method ?: "Unknown"}</td>
+                    <td class="text-secondary">
+                        <relative-time datetime="${session.signedInAt.toString()}">${session.signedInAt.toString()}</relative-time>
+                    </td>
+                    <td class="text-secondary">
+                        <relative-time datetime="${session.lastActiveAt.toString()}">${session.lastActiveAt.toString()}</relative-time>
+                    </td>
+                    <td class="text-nowrap">
+                        @if(!session.current)
+                            <a href="#" class="text-danger" hx-delete="/profile/session/${session.handle}" hx-confirm="Sign out this session?" hx-swap="none">Sign out</a>
+                        @endif
+                    </td>
+                </tr>
+            @endfor
+            </tbody>
+        </table>
+    </div>
+    @if(sessions.size > 1)
+        <div class="card-body">
+            <button class="btn" hx-delete="/profile/session" hx-confirm="Sign out all other sessions?" hx-swap="none">Sign out all other sessions</button>
+        </div>
+    @endif
+</div>

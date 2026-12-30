@@ -41,6 +41,7 @@ class FragmentControllerTest {
                 Mockito.mock(SteamIdQueries::class.java),
                 nameGenService,
                 likedNameService,
+                Mockito.mock(com.spybot.web.security.UserSessions::class.java),
             )
         controller.nameGeneratorFragment(null, request, response)
 

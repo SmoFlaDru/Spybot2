@@ -3,6 +3,7 @@
 @param passkeys: List<com.spybot.core.model.PasskeyView>
 @param steamIds: List<com.spybot.core.model.SteamIdView>
 @param passkeyPrompt: Boolean = false
+@param sessions: List<com.spybot.web.security.LoginSession>
 @template.layout.Base(title = "Profile", chrome = chrome, activePage = "profile", content = @`
     <div class="row row-cards justify-content-md-center">
         @if(passkeyPrompt)
@@ -31,6 +32,9 @@
         </div>
         <div id="passkeys" class="col-md-8" hx-trigger="passkeys_changed from:body" hx-get="/profile/passkey/all" hx-target="this">
             @template.fragments.ProfilePasskeys(passkeys = passkeys)
+        </div>
+        <div class="col-md-8" hx-trigger="sessions_changed from:body, passkeys_changed from:body" hx-get="/profile/session/all" hx-target="this">
+            @template.fragments.ProfileSessions(sessions = sessions)
         </div>
         <div class="col-md-8" hx-trigger="steamids_changed from:body" hx-get="/profile/steamid/all" hx-target="this">
             @template.fragments.ProfileSteamIds(steamIds = steamIds)

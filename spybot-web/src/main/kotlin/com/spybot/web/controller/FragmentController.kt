@@ -6,6 +6,7 @@ import com.spybot.core.service.PasskeyQueries
 import com.spybot.core.service.StatisticsQueries
 import com.spybot.core.service.SteamIdQueries
 import com.spybot.web.jte.renderJte
+import com.spybot.web.security.UserSessions
 import com.spybot.web.service.SpybotPageService
 import com.spybot.web.service.namegen.Likers
 import com.spybot.web.service.namegen.NameGenService
@@ -15,6 +16,7 @@ import gg.jte.generated.fragments.JteLiveFragmentGenerated
 import gg.jte.generated.fragments.JteNameGenFragmentGenerated
 import gg.jte.generated.fragments.JteProfilePasskeyRenameGenerated
 import gg.jte.generated.fragments.JteProfilePasskeysGenerated
+import gg.jte.generated.fragments.JteProfileSessionsGenerated
 import gg.jte.generated.fragments.JteProfileSteamIdsGenerated
 import gg.jte.generated.fragments.JteRecentEventsFragmentGenerated
 import jakarta.servlet.http.HttpServletRequest
@@ -36,6 +38,7 @@ class FragmentController(
     private val steamIdQueries: SteamIdQueries,
     private val nameGenService: NameGenService,
     private val likedNameService: LikedNameService,
+    private val userSessions: UserSessions,
 ) {
     @GetMapping("/live_fragment")
     fun liveFragment(response: HttpServletResponse) =
@@ -80,6 +83,15 @@ class FragmentController(
         response: HttpServletResponse,
     ) = response.renderJte { out ->
         JteProfilePasskeysGenerated.render(out, null, passkeys = passkeyQueries.passkeysForUser(principal.id))
+    }
+
+    @GetMapping("/profile/session/all")
+    fun profileSessionsFragment(
+        @AuthenticationPrincipal principal: MergedUserPrincipal,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) = response.renderJte { out ->
+        JteProfileSessionsGenerated.render(out, null, sessions = userSessions.list(principal.id, request.getSession(false)?.id))
     }
 
     @GetMapping("/profile/passkey/{id}/rename")
