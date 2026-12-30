@@ -8,6 +8,7 @@ time the changelog page groups these bullets by the master commit that added the
 git: each group shows the commit's short hash and date, and its tag if the commit has one.
 So a release is simply a tag on master.
 
+- Updated the web server (Tomcat), and Java dependencies are now reported to GitHub so that security advisories show up.
 - CI actions are pinned to commits, with fewer token permissions and quieter deploy logs.
 - While a new version is being deployed, visitors now see a "Spybot is being deployed" page that reloads itself, instead of "404 page not found".
 - Fixed the page-to-page slide and nav underline transitions often not showing in Firefox: it revealed the new page while the body was still parsing, so the transition names were missing; the layout now blocks the first render on the page content with `rel=expect`.
