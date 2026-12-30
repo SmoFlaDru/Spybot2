@@ -26,7 +26,7 @@ jobs:
         if: github.actor == 'dependabot[bot]' || contains(github.event.pull_request.labels.*.name, 'skip-changelog')
         run: echo "Changelog check skipped for this pull request." && echo "skipped=true" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.skip.outputs.skipped != 'true'
         with:
           fetch-depth: 0
