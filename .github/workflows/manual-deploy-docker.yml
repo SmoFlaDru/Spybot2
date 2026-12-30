@@ -4,12 +4,15 @@ on:
 #  push:
 #    branches: ["master"]
   workflow_dispatch:
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: Deploy to Dokploy manually
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # No specific build to pin to here (unlike the automated workflow, which pins to the
       # commit it just built) - re-pulls whatever :latest currently points at.
       - name: Update compose file + environment, then deploy
@@ -23,9 +26,9 @@ jobs:
           jq -n --arg id "$DOKPLOY_COMPOSE_ID" --arg env "$ENV_FILE" \
                 --rawfile compose infrastructure/docker-compose.dokploy.yml \
                 '{composeId: $id, env: $env, composeFile: $compose}' \
-            | curl -fsS -X POST "$DOKPLOY_URL/api/compose.update" \
+            | curl -fsS -X POST "$DOKPLOY_URL/api/compose.update" -o /dev/null \
                 -H "x-api-key: $DOKPLOY_API_KEY" -H "content-type: application/json" --data @-
           jq -n --arg id "$DOKPLOY_COMPOSE_ID" --arg title "Manual deploy" \
                 '{composeId: $id, title: $title}' \
-            | curl -fsS -X POST "$DOKPLOY_URL/api/compose.deploy" \
+            | curl -fsS -X POST "$DOKPLOY_URL/api/compose.deploy" -o /dev/null \
                 -H "x-api-key: $DOKPLOY_API_KEY" -H "content-type: application/json" --data @-
