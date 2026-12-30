@@ -7,6 +7,19 @@
 FROM scratch AS gitdir
 COPY .git /
 
+# IP-to-city database for the locations in the profile's session list: DB-IP City Lite (CC BY 4.0),
+# published monthly. CI rebuilds this stage every time (no-cache-filters); if the download fails, the
+# image is built without it and sessions show no location.
+FROM alpine:3.22 AS geoip
+RUN mkdir /geoip && cd /geoip && \
+    year=$(date +%Y) && month=$(date +%m) && month=${month#0} && \
+    previous=$(if [ "$month" -gt 1 ]; then printf '%d-%02d' "$year" $((month - 1)); else printf '%d-12' $((year - 1)); fi) && \
+    for edition in "$(date +%Y-%m)" "$previous"; do \
+        if wget -q -O city.mmdb.gz "https://download.db-ip.com/free/dbip-city-lite-$edition.mmdb.gz" && gunzip city.mmdb.gz; then break; fi; \
+        rm -f city.mmdb.gz city.mmdb; \
+    done; \
+    [ -f city.mmdb ] || echo "WARNING: no GeoIP database downloaded"
+
 FROM node:24-bookworm AS frontend-build
 
 WORKDIR /workspace/frontend
@@ -60,6 +73,9 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /workspace/spybot-web/build/libs/app.jar app.jar
 COPY --from=build /workspace/spybot-web/build/sentry-agent/sentry-opentelemetry-agent.jar sentry-opentelemetry-agent.jar
+
+COPY --from=geoip /geoip /app/geoip
+ENV SPYBOT_GEOIP_DATABASE=/app/geoip/city.mmdb
 
 EXPOSE 8000
 

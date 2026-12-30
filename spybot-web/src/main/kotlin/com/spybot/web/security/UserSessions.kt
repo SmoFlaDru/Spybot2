@@ -15,6 +15,7 @@ import java.util.HexFormat
 @Component
 class UserSessions(
     private val repository: ObjectProvider<FindByIndexNameSessionRepository<out Session>>,
+    private val geoLocator: GeoLocator,
 ) {
     /** Signs the user out everywhere, except in the session [keepSessionId] if given. */
     fun endSessions(
@@ -49,6 +50,8 @@ class UserSessions(
                     signedInAt = details?.signedInAt ?: session.creationTime,
                     lastActiveAt = session.lastAccessedTime,
                     current = sessionId == currentSessionId,
+                    ipAddress = details?.ipAddress,
+                    location = details?.ipAddress?.let(geoLocator::locate),
                 )
             }.sortedWith(compareByDescending<LoginSession> { it.current }.thenByDescending { it.lastActiveAt })
 
@@ -77,4 +80,6 @@ data class LoginSession(
     val signedInAt: Instant,
     val lastActiveAt: Instant,
     val current: Boolean,
+    val ipAddress: String?,
+    val location: String?,
 )

@@ -20,6 +20,9 @@ services:
       DB_PASSWORD_FILE: /run/secrets/db_password
       SPRING_PROFILES_ACTIVE: ""
       #SPRING_PROFILES_ACTIVE: localdev
+      # Local development is plain HTTP, where Safari drops a Secure cookie even on *.localhost,
+      # so logins would not stick. Production keeps the flag (application.yml).
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

@@ -239,6 +239,7 @@ class LoginSecurityIntegrationTest {
 
         assertTrue("Safari on macOS" in page && "Chrome on Android" in page && "Unknown device" in page)
         assertTrue("TeamSpeak link" in page && "This session" in page)
+        assertTrue("title=\"IP address: 127.0.0.1\"" in page || "title=\"IP address: 0:0:0:0:0:0:0:1\"" in page)
         assertFalse(current.sessionId() in page || phone.sessionId() in page, "session ids are login secrets")
 
         val phonePath = "/profile/session/" + UserSessions.handleOf(phone.sessionId())
@@ -250,6 +251,24 @@ class LoginSecurityIntegrationTest {
         assertEquals(204, current.send("DELETE", "/profile/session").statusCode())
         assertEquals(1, sessionCount(userId))
         assertEquals(200, current.get("/profile").statusCode())
+    }
+
+    @Test
+    fun `a login lasts six months and records the address the proxy saw, an anonymous session stays short`() {
+        val userId = newUser()
+        val browser = Browser(forwardedFor = "198.51.100.1, 203.0.113.7")
+        browser.get("/profile")
+        val anonymousId = browser.sessionId()
+
+        fun lifetime(sessionId: String) =
+            dsl.fetchOne("select max_inactive_interval from spring_session where session_id = ?", sessionId)!!.get(0, Int::class.java)
+        assertEquals(30 * 60, lifetime(anonymousId))
+
+        val login = browser.get("/link_auth?code=${newLink(userId)}")
+
+        assertTrue("Max-Age=15552000" in login.setCookie("JSESSIONID"), login.setCookie("JSESSIONID"))
+        assertEquals(180 * 24 * 60 * 60, lifetime(browser.sessionId()))
+        assertTrue("title=\"IP address: 203.0.113.7\"" in browser.get("/profile").body())
     }
 
     @Test
@@ -272,6 +291,7 @@ class LoginSecurityIntegrationTest {
     /** Just enough of a browser: a cookie jar that also sends Secure cookies to localhost, and no redirects. */
     private inner class Browser(
         private val userAgent: String? = null,
+        private val forwardedFor: String? = null,
     ) {
         val cookies = mutableMapOf<String, String>()
         private val client = HttpClient.newHttpClient()
@@ -300,6 +320,7 @@ class LoginSecurityIntegrationTest {
             val request = HttpRequest.newBuilder(URI("http://localhost:$port$path")).method(method, body)
             if (cookies.isNotEmpty()) request.header("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
             userAgent?.let { request.header("User-Agent", it) }
+            forwardedFor?.let { request.header("X-Forwarded-For", it) }
             if (form != null) request.header("Content-Type", "application/x-www-form-urlencoded")
             if (json != null) request.header("Content-Type", "application/json")
             if (csrf && method != "GET") csrfToken?.let { request.header("X-XSRF-TOKEN", it) }

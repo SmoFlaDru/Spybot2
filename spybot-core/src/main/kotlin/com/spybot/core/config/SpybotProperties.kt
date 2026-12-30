@@ -7,6 +7,8 @@ data class SpybotProperties(
     val publicBaseUrl: String = "https://localhost",
     val fidoServerName: String = "Spybot local",
     val steamApiKey: String? = null,
+    /** Path of an IP-to-city database in MaxMind format; without it, sessions show no location. */
+    val geoipDatabase: String? = null,
     val teamspeak: TeamSpeakProperties = TeamSpeakProperties(),
 ) {
     data class TeamSpeakProperties(

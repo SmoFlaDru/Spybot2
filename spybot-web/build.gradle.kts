@@ -31,6 +31,7 @@ val sentryAgent = configurations.create("sentryAgent")
 
 dependencies {
     implementation(project(":spybot-core"))
+    implementation("com.maxmind.geoip2:geoip2:5.3.0")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-jooq")
