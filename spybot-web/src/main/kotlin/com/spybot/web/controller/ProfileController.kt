@@ -4,6 +4,8 @@ import com.spybot.core.security.MergedUserPrincipal
 import com.spybot.core.service.PasskeyQueries
 import com.spybot.core.service.SteamIdQueries
 import com.spybot.core.service.SteamService
+import com.spybot.web.security.UserSessions
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 import org.slf4j.LoggerFactory
@@ -26,6 +28,7 @@ class ProfileController(
     private val passkeyQueries: PasskeyQueries,
     private val steamIdQueries: SteamIdQueries,
     private val steamService: SteamService,
+    private val userSessions: UserSessions,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -33,8 +36,11 @@ class ProfileController(
     fun deletePasskey(
         @AuthenticationPrincipal principal: MergedUserPrincipal,
         @PathVariable id: Long,
+        request: HttpServletRequest,
     ): ResponseEntity<Void> =
         if (passkeyQueries.deletePasskey(principal.id, id)) {
+            // A lost or stolen device may still be signed in: end every other session.
+            userSessions.endSessions(principal.id, keepSessionId = request.getSession(false)?.id)
             ResponseEntity.noContent().header("HX-Trigger", "passkeys_changed").build()
         } else {
             ResponseEntity.status(HttpStatus.FORBIDDEN).build()
@@ -89,6 +95,12 @@ class ProfileController(
             return ResponseEntity.badRequest().body(validationError)
         }
 
+        if (steamIdQueries.steamIdsForUser(principal.id).size >= MAX_STEAM_IDS_PER_USER) {
+            return ResponseEntity
+                .badRequest()
+                .body("You can link at most $MAX_STEAM_IDS_PER_USER Steam accounts. Remove one first.")
+        }
+
         val steamAccounts =
             try {
                 steamService.getSteamUsersPlayingInfo(listOf(steamId))
@@ -127,6 +139,7 @@ class ProfileController(
     private companion object {
         val STEAM_ID_PATTERN = Regex("\\d{5,20}")
         const val MAX_ACCOUNT_NAME_LENGTH = 128
+        const val MAX_STEAM_IDS_PER_USER = 5
         const val INVALID_STEAM_ID_MESSAGE =
             "That doesn't look like a valid Steam ID. It should be a number of 5 to 20 digits " +
                 "(a Steam ID64 has 17 digits, for example 76561198012345678)."

@@ -309,7 +309,7 @@ class ServerQueryTeamSpeakClient(
         val records: List<Map<String, String>>,
     )
 
-    private class TeamSpeakQueryException(
+    internal class TeamSpeakQueryException(
         val id: Int,
         message: String,
     ) : RuntimeException(message)

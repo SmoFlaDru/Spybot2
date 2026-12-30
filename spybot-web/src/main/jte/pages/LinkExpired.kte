@@ -1,0 +1,14 @@
+@param chrome: com.spybot.web.jte.PageChrome
+@template.layout.Base(title = "Login link expired", chrome = chrome, activePage = "login", content = @`
+    <div class="page page-center">
+        <div class="container container-tight py-4">
+            <div class="card card-md">
+                <div class="card-body text-center">
+                    <h2 class="h2 mb-4">This login link has expired</h2>
+                    <p>Login links work once and only for one hour.</p>
+                    <p>To get a new one, <b>reconnect to the TeamSpeak server</b>. Spybot will send you a new link in a private message.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+`)

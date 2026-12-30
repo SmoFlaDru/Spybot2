@@ -31,7 +31,7 @@ class SpybotPageService(
         val (channels, clients) = statisticsQueries.liveClients()
         val steamAccounts =
             steamService
-                .getSteamUsersPlayingInfo(
+                .playingInfoForDisplay(
                     clients.flatMap { it.steamIds }.distinct(),
                 ).associateBy { it.steamId }
 
@@ -57,7 +57,7 @@ class SpybotPageService(
         }
 
         val steamAccounts =
-            steamService.getSteamUsersPlayingInfo(
+            steamService.playingInfoForDisplay(
                 steamIdQueries.steamIdsForUser(userId).map { it.steamId.toString() },
             )
         val active = steamAccounts.firstOrNull { it.onlineStatus != com.spybot.core.model.OnlineStatus.OFFLINE }

@@ -6,6 +6,7 @@ import com.spybot.core.model.QueuedClientMessageView
 import com.spybot.core.model.TeamSpeakChannelSnapshot
 import com.spybot.core.model.TeamSpeakClientSnapshot
 import com.spybot.core.model.TeamSpeakIdentity
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
@@ -129,5 +130,27 @@ class RecorderDomainServiceTest {
         verify(recorderQueries).closeOpenSession(100, 5, -2)
         verify(recorderQueries, never()).closeOpenSession(eq(101), any(), any())
         verify(recorderQueries, never()).closeOpenSessionsForUser(any(), any())
+    }
+
+    @Test
+    fun `one client that cannot be processed does not stop the others`() {
+        val recorderQueries: RecorderQueries = mock()
+        whenever(recorderQueries.openSessions()).thenReturn(emptyList())
+        whenever(recorderQueries.findIdentityByUniqueIdentifier("bad")).thenThrow(IllegalStateException("boom"))
+        whenever(recorderQueries.createTeamSpeakIdentity("Bob", 43, "good")).thenReturn(TeamSpeakIdentity(6, 8, "Bob", "Bob"))
+        val service = RecorderDomainService(mock(), mock(), recorderQueries, SpybotProperties())
+        val errors = mutableListOf<Exception>()
+
+        service.handleInitialClients(
+            listOf(
+                TeamSpeakClientSnapshot(42, 3, 1, "Alice", "0", "bad"),
+                TeamSpeakClientSnapshot(43, 3, 2, "Bob", "0", "good"),
+            ),
+            mock(),
+            errors::add,
+        )
+
+        assertEquals("boom", errors.single().message)
+        verify(recorderQueries).markClientSessionStarted(6, 3, 43, true)
     }
 }
