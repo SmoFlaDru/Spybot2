@@ -10,6 +10,8 @@ So a release is simply a tag on master.
 
 - Logins now last six months, and the profile page lists your sessions with their approximate location and lets you sign out any of the others.
 - Security hardening: login links expire after an hour and work once, sessions are stored in the database, and several session, recorder, Steam and chart issues are fixed.
+- Updated the web server (Tomcat), and Java dependencies are now reported to GitHub so that security advisories show up.
+- CI actions are pinned to commits, with fewer token permissions and quieter deploy logs.
 - While a new version is being deployed, visitors now see a "Spybot is being deployed" page that reloads itself, instead of "404 page not found".
 - Fixed the page-to-page slide and nav underline transitions often not showing in Firefox: it revealed the new page while the body was still parsing, so the transition names were missing; the layout now blocks the first render on the page content with `rel=expect`.
 - New channel page (/channels): popularity rank, most frequent users, monthly activity, a weekday-by-hour heatmap, peak concurrency, current occupants and related channels; channels in the live view and the home page tree map link to it.

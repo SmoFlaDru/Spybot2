@@ -143,10 +143,22 @@ class RecorderQueries(
         clientId: Int,
         joined: Boolean,
     ) {
-        // TeamSpeak reuses client ids: nobody else may still hold this one.
+        // TeamSpeak reuses client ids: nobody else may still hold this one. Whoever did has left
+        // without us noticing, so their session ends here.
+        dsl.execute(
+            """
+            update tsuseractivity
+            set endtime = now(), discid = -2
+            where endtime is null
+              and tsuserid in (select id from tsuser where clientid = ? and id <> ?)
+            """.trimIndent(),
+            clientId,
+            tsUserId,
+        )
         dsl
             .update(TSUSER)
             .setNull(TSUSER.CLIENTID)
+            .set(TSUSER.ISCURRENTLYONLINE, false)
             .where(TSUSER.CLIENTID.eq(clientId))
             .and(TSUSER.ID.ne(tsUserId))
             .execute()

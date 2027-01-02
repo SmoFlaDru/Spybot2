@@ -41,13 +41,15 @@ class MergedUserQueries(
     /** Whether this code was ever issued, however long ago. */
     fun loginLinkExists(code: String): Boolean = dsl.fetchExists(SPYBOT_LOGINLINK, SPYBOT_LOGINLINK.CODE_HASH.eq(hashLoginCode(code)))
 
-    fun touchLastSeen(userId: Long) {
+    /** Records the visit. False when the account is gone or has been merged into another one. */
+    fun touchLastSeen(userId: Long): Boolean =
         dsl
             .update(SPYBOT_MERGEDUSER)
             .set(SPYBOT_MERGEDUSER.LAST_LOGIN, DSL.currentOffsetDateTime())
             .where(SPYBOT_MERGEDUSER.ID.eq(userId))
-            .execute()
-    }
+            .returning(SPYBOT_MERGEDUSER.OBSOLETE)
+            .fetchOne()
+            ?.let { it.get(SPYBOT_MERGEDUSER.OBSOLETE) != true } ?: false
 
     fun mergedUserName(userId: Long): String? =
         dsl

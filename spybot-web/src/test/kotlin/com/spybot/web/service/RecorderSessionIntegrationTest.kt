@@ -35,6 +35,8 @@ class RecorderSessionIntegrationTest {
 
         assertEquals(bob, recorderQueries.findIdentityByClientId(5)!!.tsUserId)
         assertEquals(1, dsl.fetchOne("select count(*) from tsuser where clientid = 5")!!.get(0, Int::class.java))
+        assertEquals(listOf(bob), recorderQueries.openSessions().map { it.tsUserId }, "alice's session is closed")
+        assertEquals(false, dsl.fetchOne("select iscurrentlyonline from tsuser where id = ?", alice)!!.get(0, Boolean::class.java))
     }
 
     companion object {

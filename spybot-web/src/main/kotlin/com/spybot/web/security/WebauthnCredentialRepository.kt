@@ -82,10 +82,10 @@ class WebauthnCredentialRepository(
     /** Spring's DELETE /webauthn/register/{id}. Only the logged-in owner can delete a passkey. */
     override fun delete(credentialId: Bytes) {
         val owner = SecurityContextHolder.getContext().authentication?.principal as? MergedUserPrincipal ?: return
-        if (passkeyQueries.deleteWebauthnCredential(owner.id, credentialId.toBase64UrlString())) {
-            val current = RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes
-            userSessions.endSessions(owner.id, keepSessionId = current?.request?.getSession(false)?.id)
-        }
+        passkeyQueries.deleteWebauthnCredential(owner.id, credentialId.toBase64UrlString())
+        // Also when nothing was deleted, so that trying again finishes a sign-out that failed.
+        val current = RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes
+        userSessions.endSessions(owner.id, keepSessionId = current?.request?.getSession(false)?.id)
     }
 
     private fun aaguidOf(record: CredentialRecord): String =

@@ -35,6 +35,8 @@ class SteamServiceTest {
         assertEquals("Steam lookup failed: Forbidden (HTTP 403)", error.message)
         assertNull(error.cause)
         assertTrue(service.playingInfoForDisplay(listOf("76561198012345678")).isEmpty())
+        // The failure remembered for pages must not look like "no such account" to a strict lookup.
+        assertThrows<SteamLookupException> { service.getSteamUsersPlayingInfo(listOf("76561198012345678")) }
     }
 
     @Test

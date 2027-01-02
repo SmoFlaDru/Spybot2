@@ -52,7 +52,7 @@
                                 Currently Playing
                             </div>
                             <div class="datagrid-content">
-                                @if(page.gameId == 0)
+                                @if(page.gameId == 0 && page.gameName.isEmpty())
                                     Not in Game
                                 @else
                                     <span class="small"><svg width="20" height="20"><use xlink:href="/tabler-sprite.svg#tabler-tank"/></svg> ${page.gameName}</span>
