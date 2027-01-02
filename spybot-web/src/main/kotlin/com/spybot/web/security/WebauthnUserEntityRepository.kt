@@ -38,7 +38,7 @@ class WebauthnUserEntityRepository(
 
     override fun findByUsername(username: String): PublicKeyCredentialUserEntity? {
         val userId = username.toLongOrNull() ?: return null
-        val user = mergedUserQueries.findMergedUserById(userId) ?: return null
+        val user = mergedUserQueries.findMergedUserById(userId)?.takeUnless { it.obsolete } ?: return null
         val handle = passkeyQueries.findOrCreateWebauthnUserHandle(userId) { Bytes.random().toBase64UrlString() }
         return entity(handleBytes(handle), user.name)
     }
@@ -52,6 +52,7 @@ class WebauthnUserEntityRepository(
         val userId =
             userEntity.name.toLongOrNull()
                 ?: throw IllegalArgumentException("WebAuthn user entity name must be a merged user id: ${userEntity.name}")
+        check(mergedUserQueries.findMergedUserById(userId)?.obsolete != true) { "Merged-away accounts cannot register passkeys" }
         passkeyQueries.saveWebauthnUserHandle(userEntity.id.toBase64UrlString(), userId)
     }
 

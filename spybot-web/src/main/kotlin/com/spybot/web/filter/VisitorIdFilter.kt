@@ -28,20 +28,17 @@ class VisitorIdFilter : OncePerRequestFilter() {
                 ?.firstOrNull { it.name == COOKIE_NAME }
                 ?.value
                 ?.takeIf { VALID_ID.matches(it) }
-        val visitorId = existing ?: newVisitorId().also { response.addCookie(cookie(it, request.isSecure)) }
+        val visitorId = existing ?: newVisitorId().also { response.addCookie(cookie(it)) }
         request.setAttribute(ATTRIBUTE, visitorId)
         filterChain.doFilter(request, response)
     }
 
-    private fun cookie(
-        visitorId: String,
-        secure: Boolean,
-    ): Cookie =
+    private fun cookie(visitorId: String): Cookie =
         Cookie(COOKIE_NAME, visitorId).apply {
             path = "/"
             maxAge = MAX_AGE_SECONDS
             isHttpOnly = true
-            this.secure = secure
+            secure = true
             setAttribute("SameSite", "Lax")
         }
 

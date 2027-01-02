@@ -17,6 +17,10 @@ spring:
     # empty database, which still gets V1 (and everything after) applied for real.
     baseline-on-migrate: true
     baseline-version: 1
+  session:
+    jdbc:
+      # The tables come from the Flyway migrations.
+      initialize-schema: never
   mvc:
     static-path-pattern: /**
   web:
@@ -39,6 +43,13 @@ sentry:
 
 server:
   port: ${PORT:8000}
+  servlet:
+    session:
+      cookie:
+        name: JSESSIONID
+        # Always, also locally: browsers treat http://*.localhost as secure enough for this.
+        secure: true
+        same-site: lax
 
 management:
   endpoints:

@@ -13,3 +13,8 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+  # Actions are pinned to commits; this keeps the pins current.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

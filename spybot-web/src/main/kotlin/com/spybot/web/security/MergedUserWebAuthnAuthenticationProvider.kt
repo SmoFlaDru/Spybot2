@@ -28,7 +28,7 @@ class MergedUserWebAuthnAuthenticationProvider(
         val token = authentication as? WebAuthnAuthenticationRequestToken ?: return null
         val userEntity =
             try {
-                relyingParty.authenticate(token.webAuthnRequest)
+                LoginScope.run { relyingParty.authenticate(token.webAuthnRequest) }
             } catch (e: RuntimeException) {
                 // Spring's operations report a bad assertion - unknown credential, wrong
                 // signature, replayed counter - as plain runtime exceptions. Without translating

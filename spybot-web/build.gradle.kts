@@ -25,6 +25,9 @@ dependencyManagement {
     }
 }
 
+// Newer than the Spring Boot BOM's Tomcat, for GHSA-hjgg-fgrg-v37h. Remove once the BOM has 11.0.29 or later.
+extra["tomcat.version"] = "11.0.30"
+
 // Resolves the Sentry OpenTelemetry javaagent jar so it can be copied into the Docker image,
 // keeping its version in lockstep with sentryVersion instead of a hardcoded download URL.
 val sentryAgent = configurations.create("sentryAgent")
@@ -35,6 +38,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-jooq")
     implementation("org.springframework.boot:spring-boot-starter-security")
+    implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
     implementation("org.springframework.security:spring-security-webauthn")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-web")

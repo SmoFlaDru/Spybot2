@@ -179,17 +179,20 @@ class AdminQueries(
             .execute()
     }
 
-    fun adminReassignLoginLinks(
-        sourceIds: Collection<Long>,
-        targetId: Long,
-    ): Int {
-        if (sourceIds.isEmpty()) {
+    /**
+     * Login links are not moved in a merge: whoever holds an old link of a source account must not
+     * get into the target. They are expired, so that opening one says so.
+     */
+    fun adminExpireLoginLinks(userIds: Collection<Long>): Int {
+        if (userIds.isEmpty()) {
             return 0
         }
         return dsl
             .update(SPYBOT_LOGINLINK)
-            .set(SPYBOT_LOGINLINK.USER_ID, targetId)
-            .where(SPYBOT_LOGINLINK.USER_ID.`in`(sourceIds))
+            .set(SPYBOT_LOGINLINK.EXPIRES_AT, DSL.currentOffsetDateTime())
+            .where(SPYBOT_LOGINLINK.USER_ID.`in`(userIds))
+            .and(SPYBOT_LOGINLINK.USED_AT.isNull)
+            .and(SPYBOT_LOGINLINK.EXPIRES_AT.gt(DSL.currentOffsetDateTime()))
             .execute()
     }
 

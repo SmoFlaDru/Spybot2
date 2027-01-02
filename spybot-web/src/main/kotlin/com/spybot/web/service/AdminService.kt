@@ -74,12 +74,14 @@ class AdminService(
         if (shouldSetTargetAdmin != target.isSuperuser) {
             adminQueries.adminSetMergedUserSuperuser(targetId, shouldSetTargetAdmin)
         }
+        // A merged-away account must not keep admin rights of its own.
+        sourceUsers.filter { it.isSuperuser }.forEach { adminQueries.adminSetMergedUserSuperuser(it.id, false) }
 
         val movedTsUsers = adminQueries.adminReassignTsUsers(deduplicatedSources, targetId)
         val movedSteamIds = adminQueries.adminReassignSteamIds(deduplicatedSources, targetId)
         val movedAwards = adminQueries.adminReassignAwards(deduplicatedSources, targetId)
         val movedQueuedMessages = adminQueries.adminReassignQueuedMessages(deduplicatedSources, targetId)
-        val movedLoginLinks = adminQueries.adminReassignLoginLinks(deduplicatedSources, targetId)
+        val expiredLoginLinks = adminQueries.adminExpireLoginLinks(deduplicatedSources)
         val movedPasskeys = adminQueries.adminReassignPasskeys(deduplicatedSources, targetId)
         // The WebAuthn user handles inside those passkeys can't change, so the handles follow
         // the passkeys to the target: a login with an old handle then resolves to the merged user.
@@ -94,7 +96,7 @@ class AdminService(
             movedSteamIds = movedSteamIds,
             movedAwards = movedAwards,
             movedQueuedMessages = movedQueuedMessages,
-            movedLoginLinks = movedLoginLinks,
+            expiredLoginLinks = expiredLoginLinks,
             movedPasskeys = movedPasskeys,
             movedNameLikes = movedNameLikes,
             obsoletedMergedUsers = obsoletedMergedUsers,

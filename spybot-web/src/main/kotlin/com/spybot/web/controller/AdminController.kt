@@ -4,6 +4,7 @@ import com.spybot.core.security.MergedUserPrincipal
 import com.spybot.web.jte.PageChromeFactory
 import com.spybot.web.jte.flashMessage
 import com.spybot.web.jte.renderJte
+import com.spybot.web.security.UserSessions
 import com.spybot.web.service.AdminService
 import gg.jte.generated.pages.JteAdminDashboardGenerated
 import gg.jte.generated.pages.JteAdminMergeUsersGenerated
@@ -31,6 +32,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
 class AdminController(
     private val adminService: AdminService,
     private val chrome: PageChromeFactory,
+    private val userSessions: UserSessions,
 ) {
     data class MergeUsersForm(
         var targetId: Long? = null,
@@ -205,6 +207,8 @@ class AdminController(
     fun mergeUsers(
         @ModelAttribute("form") form: MergeUsersForm,
         redirectAttributes: RedirectAttributes,
+        @AuthenticationPrincipal admin: MergedUserPrincipal,
+        request: HttpServletRequest,
     ): String {
         val targetId = form.targetId
         if (targetId == null) {
@@ -220,11 +224,19 @@ class AdminController(
 
         return try {
             val result = adminService.mergeUsers(targetId, sourceIds)
+            // After the merge has committed: whoever is logged in as a source account is signed out.
+            result.sourceIds.filter { it != admin.id }.forEach(userSessions::endSessions)
+            if (admin.id in result.sourceIds) {
+                userSessions.endSessions(admin.id, keepSessionId = request.getSession(false)?.id)
+                request.logout()
+                return "redirect:/login"
+            }
             val summary =
                 "Merged ${result.sourceIds.size} user(s) into #${result.targetId}. " +
                     "Moved TS users=${result.movedTsUsers}, Steam IDs=${result.movedSteamIds}, " +
                     "Awards=${result.movedAwards}, Messages=${result.movedQueuedMessages}, " +
-                    "Login links=${result.movedLoginLinks}, Passkeys=${result.movedPasskeys}, Name likes=${result.movedNameLikes}. " +
+                    "Expired login links=${result.expiredLoginLinks}, Passkeys=${result.movedPasskeys}, " +
+                    "Name likes=${result.movedNameLikes}. " +
                     "Obsoleted merged users=${result.obsoletedMergedUsers}."
             redirectAttributes.addFlashAttribute("successMessage", summary)
             "redirect:/admin/merge-users"

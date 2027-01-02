@@ -2,10 +2,12 @@ package com.spybot.core.service
 
 import com.spybot.core.jooq.notNull
 import com.spybot.core.model.SteamIdView
+import com.spybot.jooq.tables.references.SPYBOT_MERGEDUSER
 import com.spybot.jooq.tables.references.SPYBOT_STEAMID
 import org.jooq.DSLContext
 import org.jooq.Records.mapping
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 /** Steam accounts linked to a merged user. */
 @Service
@@ -20,18 +22,32 @@ class SteamIdQueries(
             .orderBy(SPYBOT_STEAMID.ID.desc())
             .fetch(mapping(::SteamIdView))
 
+    /** Links the account unless the user already has [limit] of them; says whether it did. */
+    @Transactional
     fun addSteamId(
         userId: Long,
         steamId: Long,
         accountName: String?,
-    ): Long =
+        limit: Int,
+    ): Boolean {
+        // Locking the user row makes concurrent requests count one after the other.
+        dsl
+            .select(SPYBOT_MERGEDUSER.ID)
+            .from(SPYBOT_MERGEDUSER)
+            .where(SPYBOT_MERGEDUSER.ID.eq(userId))
+            .forUpdate()
+            .fetch()
+        if (dsl.fetchCount(SPYBOT_STEAMID, SPYBOT_STEAMID.MERGED_USER_ID.eq(userId)) >= limit) {
+            return false
+        }
         dsl
             .insertInto(SPYBOT_STEAMID)
             .set(SPYBOT_STEAMID.STEAM_ID, steamId)
             .set(SPYBOT_STEAMID.ACCOUNT_NAME, accountName)
             .set(SPYBOT_STEAMID.MERGED_USER_ID, userId)
-            .returning(SPYBOT_STEAMID.ID)
-            .fetchSingle(SPYBOT_STEAMID.ID) ?: 0L
+            .execute()
+        return true
+    }
 
     fun deleteSteamId(
         userId: Long,

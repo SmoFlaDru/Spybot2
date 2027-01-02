@@ -1,10 +1,12 @@
 package com.spybot.web.security
 
 import com.spybot.core.model.WebauthnCredential
+import com.spybot.core.security.MergedUserPrincipal
 import com.spybot.core.service.PasskeyQueries
 import com.webauthn4j.converter.AttestationObjectConverter
 import com.webauthn4j.converter.util.ObjectConverter
 import org.slf4j.LoggerFactory
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.web.webauthn.api.AuthenticatorTransport
 import org.springframework.security.web.webauthn.api.Bytes
 import org.springframework.security.web.webauthn.api.CredentialRecord
@@ -13,6 +15,9 @@ import org.springframework.security.web.webauthn.api.ImmutablePublicKeyCose
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialType
 import org.springframework.security.web.webauthn.management.UserCredentialRepository
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.context.request.RequestContextHolder
+import org.springframework.web.context.request.ServletRequestAttributes
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -26,6 +31,7 @@ import java.util.Base64
 @Component
 class WebauthnCredentialRepository(
     private val passkeyQueries: PasskeyQueries,
+    private val userSessions: UserSessions,
 ) : UserCredentialRepository {
     private val log = LoggerFactory.getLogger(javaClass)
     private val attestationObjectConverter = AttestationObjectConverter(ObjectConverter())
@@ -43,7 +49,7 @@ class WebauthnCredentialRepository(
                 ?: throw IllegalStateException("WebAuthn user handle $handle is not mapped to a user")
         val existing = passkeyQueries.findWebauthnCredential(credentialRecord.credentialId.toBase64UrlString())
         val aaguid = existing?.aaguid ?: aaguidOf(credentialRecord)
-        passkeyQueries.saveWebauthnCredential(
+        val credential =
             WebauthnCredential(
                 userId = userId,
                 userHandle = handle,
@@ -66,12 +72,25 @@ class WebauthnCredentialRepository(
                 platform = existing?.platform ?: PasskeyProviders.nameFor(aaguid),
                 addedOn = existing?.addedOn ?: (credentialRecord.created ?: Instant.now()).atOffset(ZoneOffset.UTC),
                 lastUsed = credentialRecord.lastUsed?.atOffset(ZoneOffset.UTC) ?: existing?.lastUsed,
-            ),
-        )
+            )
+        if (LoginScope.active) {
+            check(passkeyQueries.updateWebauthnCredentialUsage(credential)) { "The passkey was deleted during the login" }
+        } else {
+            passkeyQueries.saveWebauthnCredential(credential)
+        }
     }
 
+    /**
+     * Spring's DELETE /webauthn/register/{id}. Only the logged-in owner can delete a passkey. In one
+     * transaction: Spring refuses to retry the request once the passkey is gone, so it has to stay
+     * when signing out the other sessions fails.
+     */
+    @Transactional
     override fun delete(credentialId: Bytes) {
-        passkeyQueries.deleteWebauthnCredential(credentialId.toBase64UrlString())
+        val owner = SecurityContextHolder.getContext().authentication?.principal as? MergedUserPrincipal ?: return
+        passkeyQueries.deleteWebauthnCredential(owner.id, credentialId.toBase64UrlString())
+        val current = RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes
+        userSessions.endSessions(owner.id, keepSessionId = current?.request?.getSession(false)?.id)
     }
 
     private fun aaguidOf(record: CredentialRecord): String =
