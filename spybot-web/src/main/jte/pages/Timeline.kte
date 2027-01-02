@@ -113,7 +113,20 @@
                     x: {
                         format: 'HH:mm:ss'
                     },
-                    theme: isDarkMode() ? 'dark' : 'light'
+                    theme: isDarkMode() ? 'dark' : 'light',
+                    // The built-in tooltip puts the channel name into innerHTML as it is, and anyone
+                    // who can create a TeamSpeak channel chooses that name. Build it from text instead.
+                    custom: ({ seriesIndex, dataPointIndex, w }) => {
+                        const series = w.config.series[seriesIndex];
+                        const point = series.data[dataPointIndex];
+                        const time = value => new Date(value).toLocaleTimeString([], { hour12: false });
+                        const box = document.createElement('div');
+                        box.className = 'px-2 py-1';
+                        for (const text of [series.name, point.x, time(point.y[0]) + ' - ' + time(point.y[1])]) {
+                            box.appendChild(document.createElement('div')).textContent = text;
+                        }
+                        return box.outerHTML;
+                    }
                 },
                 // The colours ApexCharts 3 used for theme.palette 'palette2', pinned so a library
                 // update can't silently recolour the timeline.

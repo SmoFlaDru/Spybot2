@@ -21,7 +21,10 @@ class LastSeenFilter(
         if (principal is org.springframework.security.core.Authentication &&
             principal.principal is MergedUserPrincipal
         ) {
-            mergedUserQueries.touchLastSeen((principal.principal as MergedUserPrincipal).id)
+            // A session can outlive its account: a login that races a merge escapes the sign-out.
+            if (!mergedUserQueries.touchLastSeen((principal.principal as MergedUserPrincipal).id)) {
+                request.logout()
+            }
         }
         filterChain.doFilter(request, response)
     }

@@ -25,9 +25,11 @@ class RecorderDomainService(
         )
     }
 
+    /** [onClientError] decides whether one client's failure stops the rest; it rethrows to do so. */
     fun handleInitialClients(
         clients: List<TeamSpeakClientSnapshot>,
         gateway: RecorderMessageGateway,
+        onClientError: (Exception) -> Unit = { throw it },
     ) {
         val remaining = clients.toMutableList()
         recorderQueries.openSessions().forEach { openSession ->
@@ -40,7 +42,13 @@ class RecorderDomainService(
             }
         }
 
-        remaining.forEach { handleClientEnter(it, gateway, joined = true) }
+        remaining.forEach {
+            try {
+                handleClientEnter(it, gateway, joined = true)
+            } catch (e: Exception) {
+                onClientError(e)
+            }
+        }
     }
 
     fun handleEvent(

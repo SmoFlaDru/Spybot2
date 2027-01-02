@@ -24,8 +24,10 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern
+import org.springframework.security.web.util.matcher.AnyRequestMatcher
 import org.springframework.security.web.util.matcher.OrRequestMatcher
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialRpEntity
 import org.springframework.security.web.webauthn.authentication.WebAuthnAuthenticationFilter
@@ -90,6 +92,7 @@ class SecurityConfig(
                         "/login",
                         "/login_teamspeak",
                         "/link_auth",
+                        "/link_expired",
                         "/logout",
                         "/live_fragment",
                         "/activity_fragment",
@@ -130,7 +133,9 @@ class SecurityConfig(
             }.csrf {
                 // The WebAuthn endpoints are CSRF-protected like everything else; the browser code
                 // sends the token from the XSRF-TOKEN cookie.
-                it.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                it.csrfTokenRepository(
+                    CookieCsrfTokenRepository.withHttpOnlyFalse().apply { setCookieCustomizer { cookie -> cookie.secure(true) } },
+                )
             }.webAuthn {
                 // Endpoints and session-bound challenges come from Spring; the relying party is
                 // the webAuthnRelyingPartyOperations bean. The login filter gets a provider that
@@ -144,16 +149,22 @@ class SecurityConfig(
                                 val provider = MergedUserWebAuthnAuthenticationProvider(relyingParty, passkeyQueries, authenticationService)
                                 filter.setAuthenticationManager(ProviderManager(provider))
                                 filter.setAuthenticationSuccessHandler(PasskeyLoginSuccessHandler(postLoginRedirect))
+                                filter.setSessionAuthenticationStrategy(ChangeSessionIdAuthenticationStrategy())
                                 return filter
                             }
                         },
                     )
             }.logout {
                 it
-                    .logoutRequestMatcher(pathPattern(HttpMethod.GET, "/logout"))
+                    // POST with the CSRF token only (Spring's default), so no other site can log a user out.
                     .logoutSuccessUrl("/")
                     .invalidateHttpSession(true)
-                    .deleteCookies("JSESSIONID")
+            }.headers {
+                // TLS ends before the app, so it cannot tell that a request came over HTTPS; browsers
+                // ignore the header on plain HTTP. Subdomains are not this application's to decide.
+                it.httpStrictTransportSecurity { hsts ->
+                    hsts.requestMatcher(AnyRequestMatcher.INSTANCE).includeSubDomains(false)
+                }
             }.exceptionHandling {
                 val jsonEndpoints =
                     OrRequestMatcher(

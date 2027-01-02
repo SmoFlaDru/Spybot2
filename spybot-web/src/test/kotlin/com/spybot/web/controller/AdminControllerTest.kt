@@ -5,6 +5,7 @@ import com.spybot.core.model.AdminNewsEventRow
 import com.spybot.core.model.MergedUserView
 import com.spybot.core.security.MergedUserPrincipal
 import com.spybot.web.jte.PageChromeFactory
+import com.spybot.web.security.UserSessions
 import com.spybot.web.service.AdminService
 import com.spybot.web.service.SpybotPageService
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -21,7 +22,8 @@ import java.time.OffsetDateTime
 class AdminControllerTest {
     private val adminService = Mockito.mock(AdminService::class.java)
     private val pageService = Mockito.mock(SpybotPageService::class.java)
-    private val controller = AdminController(adminService, PageChromeFactory(pageService, null, null))
+    private val controller =
+        AdminController(adminService, PageChromeFactory(pageService, null, null), Mockito.mock(UserSessions::class.java))
     private val admin = MergedUserPrincipal(MergedUserView(1, "Benno", obsolete = false, isSuperuser = true, lastLogin = null))
 
     private fun render(

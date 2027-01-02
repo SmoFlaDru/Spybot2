@@ -15,6 +15,7 @@ import com.spybot.web.service.namegen.NameGenService
 import gg.jte.generated.pages.JteChangelogGenerated
 import gg.jte.generated.pages.JteHallOfFameGenerated
 import gg.jte.generated.pages.JteHomeGenerated
+import gg.jte.generated.pages.JteLinkExpiredGenerated
 import gg.jte.generated.pages.JteLiveGenerated
 import gg.jte.generated.pages.JteLoginGenerated
 import gg.jte.generated.pages.JteLoginTeamSpeakGenerated
@@ -128,6 +129,15 @@ class PageController(
         response: HttpServletResponse,
     ) = response.renderJte { out ->
         JteLoginGenerated.render(out, null, chrome = chrome.of(principal, request))
+    }
+
+    @GetMapping("/link_expired")
+    fun linkExpired(
+        @AuthenticationPrincipal principal: MergedUserPrincipal?,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) = response.renderJte { out ->
+        JteLinkExpiredGenerated.render(out, null, chrome = chrome.of(principal, request))
     }
 
     @GetMapping("/login_teamspeak")

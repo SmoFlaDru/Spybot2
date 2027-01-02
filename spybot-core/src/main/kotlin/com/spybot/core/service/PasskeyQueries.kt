@@ -105,10 +105,25 @@ class PasskeyQueries(
             .execute()
     }
 
-    fun deleteWebauthnCredential(credentialId: String): Boolean =
+    fun deleteWebauthnCredential(
+        userId: Long,
+        credentialId: String,
+    ): Boolean =
         dsl
             .deleteFrom(SPYBOT_USERPASSKEY)
             .where(SPYBOT_USERPASSKEY.CREDENTIAL_ID.eq(credentialId))
+            .and(SPYBOT_USERPASSKEY.USER_ID.eq(userId))
+            .execute() > 0
+
+    /** What a login changes. Never inserts, so a login cannot bring back a passkey that was deleted. */
+    fun updateWebauthnCredentialUsage(credential: WebauthnCredential): Boolean =
+        dsl
+            .update(SPYBOT_USERPASSKEY)
+            .set(SPYBOT_USERPASSKEY.SIGNATURE_COUNT, credential.signatureCount)
+            .set(SPYBOT_USERPASSKEY.UV_INITIALIZED, credential.uvInitialized)
+            .set(SPYBOT_USERPASSKEY.BACKUP_STATE, credential.backupState)
+            .set(SPYBOT_USERPASSKEY.LAST_USED, credential.lastUsed)
+            .where(SPYBOT_USERPASSKEY.CREDENTIAL_ID.eq(credential.credentialId))
             .execute() > 0
 
     fun findWebauthnUserIdByHandle(handle: String): Long? =

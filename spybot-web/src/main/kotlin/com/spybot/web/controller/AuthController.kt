@@ -1,6 +1,7 @@
 package com.spybot.web.controller
 
 import com.spybot.core.service.AuthenticationService
+import com.spybot.core.service.LoginCodeResult
 import com.spybot.core.service.PasskeyQueries
 import com.spybot.web.security.PostLoginRedirect
 import jakarta.servlet.http.HttpServletRequest
@@ -25,8 +26,16 @@ class AuthController(
         request: HttpServletRequest,
         response: HttpServletResponse,
     ): RedirectView {
-        val principal = authenticationService.authenticateByLoginCode(code)
-        if (principal != null) {
+        val result = authenticationService.redeemLoginCode(code)
+        if (result == LoginCodeResult.Expired) {
+            return RedirectView("/link_expired")
+        }
+        if (result is LoginCodeResult.Success) {
+            val principal = result.principal
+            // A session id that existed before the login must not carry over into it.
+            if (request.getSession(false) != null) {
+                request.changeSessionId()
+            }
             val authentication =
                 UsernamePasswordAuthenticationToken.authenticated(
                     principal,

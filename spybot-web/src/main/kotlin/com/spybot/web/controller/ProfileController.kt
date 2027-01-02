@@ -4,6 +4,8 @@ import com.spybot.core.security.MergedUserPrincipal
 import com.spybot.core.service.PasskeyQueries
 import com.spybot.core.service.SteamIdQueries
 import com.spybot.core.service.SteamService
+import com.spybot.web.security.UserSessions
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 import org.slf4j.LoggerFactory
@@ -26,6 +28,7 @@ class ProfileController(
     private val passkeyQueries: PasskeyQueries,
     private val steamIdQueries: SteamIdQueries,
     private val steamService: SteamService,
+    private val userSessions: UserSessions,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -33,12 +36,18 @@ class ProfileController(
     fun deletePasskey(
         @AuthenticationPrincipal principal: MergedUserPrincipal,
         @PathVariable id: Long,
-    ): ResponseEntity<Void> =
-        if (passkeyQueries.deletePasskey(principal.id, id)) {
+        request: HttpServletRequest,
+    ): ResponseEntity<Void> {
+        val deleted = passkeyQueries.deletePasskey(principal.id, id)
+        // A lost or stolen device may still be signed in: end every other session. Also when nothing
+        // was deleted, so that trying again finishes a sign-out that failed the first time.
+        userSessions.endSessions(principal.id, keepSessionId = request.getSession(false)?.id)
+        return if (deleted) {
             ResponseEntity.noContent().header("HX-Trigger", "passkeys_changed").build()
         } else {
             ResponseEntity.status(HttpStatus.FORBIDDEN).build()
         }
+    }
 
     @PostMapping("/passkey/{id}/name")
     fun renamePasskey(
@@ -89,6 +98,11 @@ class ProfileController(
             return ResponseEntity.badRequest().body(validationError)
         }
 
+        // Spares Steam a lookup; the limit itself is enforced together with the insert.
+        if (steamIdQueries.steamIdsForUser(principal.id).size >= MAX_STEAM_IDS_PER_USER) {
+            return tooManySteamIds()
+        }
+
         val steamAccounts =
             try {
                 steamService.getSteamUsersPlayingInfo(listOf(steamId))
@@ -103,12 +117,19 @@ class ProfileController(
                 .badRequest()
                 .body("Could not verify this Steam ID. Please double check that it's correct.")
         }
-        steamIdQueries.addSteamId(principal.id, steamId64!!, accountName)
+        if (!steamIdQueries.addSteamId(principal.id, steamId64!!, accountName, MAX_STEAM_IDS_PER_USER)) {
+            return tooManySteamIds()
+        }
         return ResponseEntity
             .noContent()
             .header("HX-Trigger", "steamids_changed")
             .build()
     }
+
+    private fun tooManySteamIds(): ResponseEntity<String> =
+        ResponseEntity
+            .badRequest()
+            .body("You can link at most $MAX_STEAM_IDS_PER_USER Steam accounts. Remove one first.")
 
     @DeleteMapping("/steamid/{id}")
     fun deleteSteamId(
@@ -127,6 +148,7 @@ class ProfileController(
     private companion object {
         val STEAM_ID_PATTERN = Regex("\\d{5,20}")
         const val MAX_ACCOUNT_NAME_LENGTH = 128
+        const val MAX_STEAM_IDS_PER_USER = 5
         const val INVALID_STEAM_ID_MESSAGE =
             "That doesn't look like a valid Steam ID. It should be a number of 5 to 20 digits " +
                 "(a Steam ID64 has 17 digits, for example 76561198012345678)."

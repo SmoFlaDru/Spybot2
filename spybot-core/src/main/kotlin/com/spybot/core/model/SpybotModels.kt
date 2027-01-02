@@ -9,13 +9,18 @@ data class SelectorOption(
     val active: Boolean,
 )
 
+/** Part of the login session, which is stored serialized in the database. */
 data class MergedUserView(
     val id: Long,
     val name: String,
     val obsolete: Boolean,
     val isSuperuser: Boolean,
     val lastLogin: OffsetDateTime?,
-)
+) : java.io.Serializable {
+    companion object {
+        private const val serialVersionUID = 1L
+    }
+}
 
 data class PasskeyView(
     val id: Long,
@@ -310,7 +315,7 @@ data class MergeUsersResult(
     val movedSteamIds: Int,
     val movedAwards: Int,
     val movedQueuedMessages: Int,
-    val movedLoginLinks: Int,
+    val expiredLoginLinks: Int,
     val movedPasskeys: Int,
     val movedNameLikes: Int,
     val obsoletedMergedUsers: Int,

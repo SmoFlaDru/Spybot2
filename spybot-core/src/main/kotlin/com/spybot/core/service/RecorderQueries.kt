@@ -27,19 +27,6 @@ class RecorderQueries(
         if (channels.isEmpty()) {
             return
         }
-        // tschannel."order" has a UNIQUE constraint. If the TeamSpeak server reordered
-        // channels since the last sync, a straight per-row upsert can collide: row A wants
-        // the "order" value that row B currently still holds, and B hasn't been updated yet.
-        // Shift every touched row to a temporary, mutually-unique negative order first (ids
-        // are unique and always positive, so -id can never collide with another temp value
-        // or with any real order value) so the second pass can set the real values freely.
-        channels.forEach { channel ->
-            dsl
-                .update(TSCHANNEL)
-                .set(TSCHANNEL.ORDER, -channel.id)
-                .where(TSCHANNEL.ID.eq(channel.id))
-                .execute()
-        }
         channels.forEach { channel ->
             dsl.execute(
                 """
@@ -156,6 +143,27 @@ class RecorderQueries(
         clientId: Int,
         joined: Boolean,
     ) {
+        // TeamSpeak reuses client ids: nobody else may still hold this one. Whoever did has left
+        // without us noticing, so their session ends here.
+        dsl.execute(
+            """
+            update tsuseractivity
+            set endtime = now(), discid = -2
+            where endtime is null
+              and tsuserid in (select id from tsuser where clientid = ? and id <> ?)
+            """.trimIndent(),
+            clientId,
+            tsUserId,
+        )
+        dsl
+            .update(TSUSER)
+            .setNull(TSUSER.CLIENTID)
+            .set(TSUSER.ISCURRENTLYONLINE, false)
+            .where(TSUSER.CLIENTID.eq(clientId))
+            .and(TSUSER.ID.ne(tsUserId))
+            .execute()
+        // One identity connected twice would otherwise leave a session open for good.
+        dsl.execute("update tsuseractivity set endtime = now(), discid = -2 where tsuserid = ? and endtime is null", tsUserId)
         dsl
             .update(TSUSER)
             .set(TSUSER.CLIENTID, clientId)

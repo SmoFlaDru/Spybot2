@@ -33,4 +33,8 @@ data class MergedUserPrincipal(
 
     val displayName: String
         get() = user.name
+
+    companion object {
+        private const val serialVersionUID = 1L
+    }
 }
