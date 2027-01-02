@@ -222,6 +222,33 @@ class LoginSecurityIntegrationTest {
     }
 
     @Test
+    fun `a passkey stays when the other sessions cannot be ended, so that deleting can be retried`() {
+        val userId = newUser()
+        val authenticator = SyntheticAuthenticator(rpId, origin)
+        credentials.save(authenticator.credentialRecord(userEntities.findByUsername(userId.toString())!!.id))
+        val path = "/webauthn/register/" + authenticator.credentialId.toBase64UrlString()
+        loggedIn(userId)
+        val current = loggedIn(userId)
+        current.get("/profile")
+        dsl.execute("create function fail_sweep() returns trigger language plpgsql as 'begin raise exception ''no''; end'")
+        dsl.execute(
+            "create trigger fail_sweep before delete on spring_session " +
+                "for each row when (old.principal_name = '$userId') execute function fail_sweep()",
+        )
+
+        try {
+            assertEquals(500, current.send("DELETE", path).statusCode())
+            assertEquals(1, passkeyQueries.passkeysForUser(userId).size)
+        } finally {
+            dsl.execute("drop function fail_sweep() cascade")
+        }
+
+        assertEquals(204, current.send("DELETE", path).statusCode())
+        assertEquals(0, passkeyQueries.passkeysForUser(userId).size)
+        assertEquals(1, sessionCount(userId))
+    }
+
+    @Test
     fun `the save after a login cannot bring back a deleted passkey`() {
         val userId = newUser()
         val authenticator = SyntheticAuthenticator(rpId, origin)
