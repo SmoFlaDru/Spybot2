@@ -15,6 +15,7 @@ import org.springframework.security.web.webauthn.api.ImmutablePublicKeyCose
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialType
 import org.springframework.security.web.webauthn.management.UserCredentialRepository
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import java.time.Instant
@@ -79,11 +80,15 @@ class WebauthnCredentialRepository(
         }
     }
 
-    /** Spring's DELETE /webauthn/register/{id}. Only the logged-in owner can delete a passkey. */
+    /**
+     * Spring's DELETE /webauthn/register/{id}. Only the logged-in owner can delete a passkey. In one
+     * transaction: Spring refuses to retry the request once the passkey is gone, so it has to stay
+     * when signing out the other sessions fails.
+     */
+    @Transactional
     override fun delete(credentialId: Bytes) {
         val owner = SecurityContextHolder.getContext().authentication?.principal as? MergedUserPrincipal ?: return
         passkeyQueries.deleteWebauthnCredential(owner.id, credentialId.toBase64UrlString())
-        // Also when nothing was deleted, so that trying again finishes a sign-out that failed.
         val current = RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes
         userSessions.endSessions(owner.id, keepSessionId = current?.request?.getSession(false)?.id)
     }
