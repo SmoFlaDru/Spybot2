@@ -189,6 +189,7 @@ class LoginSecurityIntegrationTest {
         val passkeyBrowser = Browser()
         assertEquals(200, passkeyBrowser.passkeyLogin(authenticator, handle).statusCode())
         assertEquals(1, sessionCount(userId))
+        assertTrue("Passkey" in passkeyBrowser.get("/profile/session/all").body().substringAfter("<tbody>"))
         val current = loggedIn(userId)
         current.get("/profile")
         // Spring stores its registration options in the session, so they must serialize.
@@ -260,6 +261,67 @@ class LoginSecurityIntegrationTest {
     }
 
     @Test
+    fun `the profile lists the user's sessions and can sign the others out`() {
+        val userId = newUser()
+        val current = Browser("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.0 Safari/605.1.15")
+        val phone = Browser("Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile Safari/537.36")
+        val third = Browser("curl/8")
+        listOf(current, phone, third).forEach { it.get("/link_auth?code=${newLink(userId)}") }
+
+        val page = current.get("/profile").body()
+
+        assertTrue("Safari on macOS" in page && "Chrome on Android" in page && "Unknown device" in page)
+        assertTrue("TeamSpeak link" in page && "This session" in page)
+        assertTrue("title=\"IP address: 127.0.0.1\"" in page || "title=\"IP address: 0:0:0:0:0:0:0:1\"" in page)
+        assertFalse(current.sessionId() in page || phone.sessionId() in page, "session ids are login secrets")
+
+        val phonePath = "/profile/session/" + UserSessions.handleOf(phone.sessionId())
+        assertEquals(204, current.send("DELETE", phonePath).statusCode())
+        assertTrue("/login" in phone.get("/profile").location())
+        assertFalse("Chrome on Android" in current.get("/profile/session/all").body())
+        assertEquals(404, current.send("DELETE", phonePath).statusCode())
+
+        assertEquals(204, current.send("DELETE", "/profile/session").statusCode())
+        assertEquals(1, sessionCount(userId))
+        assertEquals(200, current.get("/profile").statusCode())
+    }
+
+    @Test
+    fun `a login lasts six months and records the address the proxy saw, an anonymous session stays short`() {
+        val userId = newUser()
+        val browser = Browser(forwardedFor = "198.51.100.1, 203.0.113.7")
+        browser.get("/profile")
+        val anonymousId = browser.sessionId()
+
+        fun lifetime(sessionId: String) =
+            dsl.fetchOne("select max_inactive_interval from spring_session where session_id = ?", sessionId)!!.get(0, Int::class.java)
+        assertEquals(30 * 60, lifetime(anonymousId))
+
+        val login = browser.get("/link_auth?code=${newLink(userId)}")
+
+        assertTrue("Max-Age=15552000" in login.setCookie("JSESSIONID"), login.setCookie("JSESSIONID"))
+        assertEquals(180 * 24 * 60 * 60, lifetime(browser.sessionId()))
+        assertTrue("title=\"IP address: 203.0.113.7\"" in browser.get("/profile").body())
+    }
+
+    @Test
+    fun `nobody can end another user's session, or the current one from the list`() {
+        val owner = newUser()
+        val ownerBrowser = loggedIn(owner)
+        val stranger = loggedIn(newUser())
+        stranger.get("/profile")
+
+        val ownerPath = "/profile/session/" + UserSessions.handleOf(ownerBrowser.sessionId())
+        assertEquals(404, stranger.send("DELETE", ownerPath).statusCode())
+        assertEquals(204, stranger.send("DELETE", "/profile/session").statusCode())
+        assertEquals(1, sessionCount(owner))
+
+        ownerBrowser.get("/profile")
+        assertEquals(400, ownerBrowser.send("DELETE", ownerPath).statusCode())
+        assertEquals(1, sessionCount(owner))
+    }
+
+    @Test
     fun `a session that outlives a merge is ended on its next request`() {
         val userId = newUser()
         val browser = loggedIn(userId)
@@ -300,7 +362,10 @@ class LoginSecurityIntegrationTest {
     }
 
     /** Just enough of a browser: a cookie jar that also sends Secure cookies to localhost, and no redirects. */
-    private inner class Browser {
+    private inner class Browser(
+        private val userAgent: String? = null,
+        private val forwardedFor: String? = null,
+    ) {
         val cookies = mutableMapOf<String, String>()
         private val client = HttpClient.newHttpClient()
 
@@ -308,6 +373,14 @@ class LoginSecurityIntegrationTest {
         private var csrfToken: String? = null
 
         fun get(path: String) = send("GET", path)
+
+        /** Spring Session puts the id Base64-encoded into the cookie. */
+        fun sessionId() =
+            String(
+                java.util.Base64
+                    .getDecoder()
+                    .decode(cookies.getValue("JSESSIONID")),
+            )
 
         fun send(
             method: String,
@@ -319,6 +392,8 @@ class LoginSecurityIntegrationTest {
             val body = (form ?: json)?.let(HttpRequest.BodyPublishers::ofString) ?: HttpRequest.BodyPublishers.noBody()
             val request = HttpRequest.newBuilder(URI("http://localhost:$port$path")).method(method, body)
             if (cookies.isNotEmpty()) request.header("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            userAgent?.let { request.header("User-Agent", it) }
+            forwardedFor?.let { request.header("X-Forwarded-For", it) }
             if (form != null) request.header("Content-Type", "application/x-www-form-urlencoded")
             if (json != null) request.header("Content-Type", "application/json")
             if (csrf && method != "GET") csrfToken?.let { request.header("X-XSRF-TOKEN", it) }

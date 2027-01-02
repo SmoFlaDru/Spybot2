@@ -8,6 +8,7 @@ time the changelog page groups these bullets by the master commit that added the
 git: each group shows the commit's short hash and date, and its tag if the commit has one.
 So a release is simply a tag on master.
 
+- Logins now last six months, and the profile page lists your sessions with their approximate location and lets you sign out any of the others.
 - Security hardening: login links expire after an hour and work once, sessions are stored in the database, and several session, recorder, Steam and chart issues are fixed.
 - Updated the web server (Tomcat), and Java dependencies are now reported to GitHub so that security advisories show up.
 - CI actions are pinned to commits, with fewer token permissions and quieter deploy logs.

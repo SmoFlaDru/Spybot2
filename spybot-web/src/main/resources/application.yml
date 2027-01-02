@@ -47,9 +47,11 @@ server:
     session:
       cookie:
         name: JSESSIONID
-        # Always, also locally: browsers treat http://*.localhost as secure enough for this.
+        # docker-compose.local.yml turns this off: Safari drops Secure cookies over plain HTTP.
         secure: true
         same-site: lax
+        # Logins last this long (LoginDetails.LIFETIME); without it the browser drops the cookie on exit.
+        max-age: 180d
 
 management:
   endpoints:

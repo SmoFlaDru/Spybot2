@@ -61,6 +61,32 @@ class ProfileController(
             ResponseEntity.status(HttpStatus.FORBIDDEN).build()
         }
 
+    @DeleteMapping("/session/{handle}")
+    fun endSession(
+        @AuthenticationPrincipal principal: MergedUserPrincipal,
+        @PathVariable handle: String,
+        request: HttpServletRequest,
+    ): ResponseEntity<Void> {
+        // The current session ends through Logout, which also clears its cookie.
+        if (request.getSession(false)?.let { UserSessions.handleOf(it.id) } == handle) {
+            return ResponseEntity.badRequest().build()
+        }
+        return if (userSessions.end(principal.id, handle)) {
+            ResponseEntity.noContent().header("HX-Trigger", "sessions_changed").build()
+        } else {
+            ResponseEntity.notFound().header("HX-Trigger", "sessions_changed").build()
+        }
+    }
+
+    @DeleteMapping("/session")
+    fun endOtherSessions(
+        @AuthenticationPrincipal principal: MergedUserPrincipal,
+        request: HttpServletRequest,
+    ): ResponseEntity<Void> {
+        userSessions.endSessions(principal.id, keepSessionId = request.getSession(false)?.id)
+        return ResponseEntity.noContent().header("HX-Trigger", "sessions_changed").build()
+    }
+
     @PostMapping("/steamid")
     fun addSteamId(
         @AuthenticationPrincipal principal: MergedUserPrincipal,

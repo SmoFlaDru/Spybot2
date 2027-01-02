@@ -7,6 +7,7 @@ import com.spybot.core.service.StatisticsQueries
 import com.spybot.core.service.SteamIdQueries
 import com.spybot.web.jte.PageChromeFactory
 import com.spybot.web.jte.renderJte
+import com.spybot.web.security.UserSessions
 import com.spybot.web.service.ChangelogService
 import com.spybot.web.service.RecordsService
 import com.spybot.web.service.SpybotPageService
@@ -44,6 +45,7 @@ class PageController(
     private val likedNameService: LikedNameService,
     private val recordsService: RecordsService,
     private val chrome: PageChromeFactory,
+    private val userSessions: UserSessions,
 ) {
     @GetMapping("/")
     fun home(
@@ -119,6 +121,7 @@ class PageController(
             passkeys = passkeys,
             steamIds = steamIdQueries.steamIdsForUser(principal.id),
             passkeyPrompt = request.getParameter("passkey-prompt") != null && passkeys.isEmpty(),
+            sessions = userSessions.list(principal.id, request.getSession(false)?.id),
         )
     }
 

@@ -65,6 +65,7 @@ class PageControllerTest {
             likedNameService,
             recordsService,
             chrome,
+            Mockito.mock(com.spybot.web.security.UserSessions::class.java),
         )
 
     private val visitor = Liker.Visitor("0123456789abcdef0123456789abcdef")
@@ -282,6 +283,7 @@ class PageControllerTest {
                 likedNameService,
                 recordsService,
                 PageChromeFactory(pageService, gitProperties, buildProperties),
+                Mockito.mock(com.spybot.web.security.UserSessions::class.java),
             )
 
         val html = render { request, response -> changelogController.changelog(null, request, response) }
