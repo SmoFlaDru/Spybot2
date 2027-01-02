@@ -12,6 +12,7 @@ import com.spybot.web.security.UserSessions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito
@@ -34,7 +35,7 @@ class ProfileControllerTest {
         val response = controller.addSteamId(principal, "123456789", "Some Name")
 
         assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
-        Mockito.verify(steamIdQueries, Mockito.never()).addSteamId(anyLong(), anyLong(), anyString())
+        Mockito.verify(steamIdQueries, Mockito.never()).addSteamId(anyLong(), anyLong(), anyString(), anyInt())
     }
 
     @Test
@@ -45,11 +46,12 @@ class ProfileControllerTest {
             listOf(SteamAccountInfo(steamId = "123456789", gameId = 0, gameName = "", avatarUrl = "", onlineStatus = OnlineStatus.ONLINE)),
         )
         val controller = ProfileController(Mockito.mock(PasskeyQueries::class.java), steamIdQueries, steamService, userSessions)
+        Mockito.`when`(steamIdQueries.addSteamId(1, 123456789L, "Some Name", 5)).thenReturn(true)
 
         val response = controller.addSteamId(principal, "123456789", "Some Name")
 
         assertEquals(HttpStatus.NO_CONTENT, response.statusCode)
-        Mockito.verify(steamIdQueries).addSteamId(1, 123456789L, "Some Name")
+        Mockito.verify(steamIdQueries).addSteamId(1, 123456789L, "Some Name", 5)
     }
 
     @Test
@@ -67,7 +69,7 @@ class ProfileControllerTest {
             assertTrue("5 to 20 digits" in response.body!!, malformed)
         }
         Mockito.verifyNoInteractions(steamService)
-        Mockito.verify(steamIdQueries, Mockito.never()).addSteamId(anyLong(), anyLong(), anyString())
+        Mockito.verify(steamIdQueries, Mockito.never()).addSteamId(anyLong(), anyLong(), anyString(), anyInt())
     }
 
     @Test
@@ -98,11 +100,12 @@ class ProfileControllerTest {
             listOf(SteamAccountInfo(steamId = "123456789", gameId = 0, gameName = "", avatarUrl = "", onlineStatus = OnlineStatus.ONLINE)),
         )
         val controller = ProfileController(Mockito.mock(PasskeyQueries::class.java), steamIdQueries, steamService, userSessions)
+        Mockito.`when`(steamIdQueries.addSteamId(1, 123456789L, "Some Name", 5)).thenReturn(true)
 
         val response = controller.addSteamId(principal, " 123456789 ", "  Some Name ")
 
         assertEquals(HttpStatus.NO_CONTENT, response.statusCode)
-        Mockito.verify(steamIdQueries).addSteamId(1, 123456789L, "Some Name")
+        Mockito.verify(steamIdQueries).addSteamId(1, 123456789L, "Some Name", 5)
     }
 
     @Test
@@ -116,7 +119,7 @@ class ProfileControllerTest {
 
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.statusCode)
         assertEquals("Steam could not be reached to verify this ID. Please try again in a moment.", response.body)
-        Mockito.verify(steamIdQueries, Mockito.never()).addSteamId(anyLong(), anyLong(), anyString())
+        Mockito.verify(steamIdQueries, Mockito.never()).addSteamId(anyLong(), anyLong(), anyString(), anyInt())
     }
 
     @Test
@@ -131,7 +134,7 @@ class ProfileControllerTest {
         assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
         assertTrue("at most 5" in response.body!!)
         Mockito.verifyNoInteractions(steamService)
-        Mockito.verify(steamIdQueries, Mockito.never()).addSteamId(anyLong(), anyLong(), anyString())
+        Mockito.verify(steamIdQueries, Mockito.never()).addSteamId(anyLong(), anyLong(), anyString(), anyInt())
     }
 
     @Test

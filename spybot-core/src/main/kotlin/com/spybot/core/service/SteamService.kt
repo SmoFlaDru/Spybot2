@@ -19,18 +19,29 @@ class SteamService(
     private val log = LoggerFactory.getLogger(javaClass)
     private val cache = ConcurrentHashMap<String, CachedSteamResponse>()
 
+    /** Lookups that just failed, and until when pages do not repeat them. */
+    private val displayFailures = ConcurrentHashMap<String, Instant>()
+
     /**
      * For pages that only decorate accounts with game information: a failed lookup shows none,
      * and is remembered briefly so that page views do not repeat it while Steam is down.
      */
-    fun playingInfoForDisplay(steamIds: List<String>): List<SteamAccountInfo> =
-        try {
+    fun playingInfoForDisplay(steamIds: List<String>): List<SteamAccountInfo> {
+        val key = cacheKey(steamIds.distinct())
+        if (displayFailures[key]?.isAfter(Instant.now()) == true) {
+            return emptyList()
+        }
+        return try {
             getSteamUsersPlayingInfo(steamIds)
         } catch (e: SteamLookupException) {
             log.warn(e.message)
-            remember(cacheKey(steamIds.distinct()), emptyList())
+            if (displayFailures.size >= MAX_CACHE_ENTRIES) {
+                displayFailures.clear()
+            }
+            displayFailures[key] = Instant.now().plusSeconds(CACHE_SECONDS)
             emptyList()
         }
+    }
 
     /** Throws [SteamLookupException] when Steam cannot answer. */
     fun getSteamUsersPlayingInfo(steamIds: List<String>): List<SteamAccountInfo> {

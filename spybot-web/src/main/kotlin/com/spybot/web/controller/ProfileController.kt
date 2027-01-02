@@ -37,14 +37,17 @@ class ProfileController(
         @AuthenticationPrincipal principal: MergedUserPrincipal,
         @PathVariable id: Long,
         request: HttpServletRequest,
-    ): ResponseEntity<Void> =
-        if (passkeyQueries.deletePasskey(principal.id, id)) {
-            // A lost or stolen device may still be signed in: end every other session.
-            userSessions.endSessions(principal.id, keepSessionId = request.getSession(false)?.id)
+    ): ResponseEntity<Void> {
+        val deleted = passkeyQueries.deletePasskey(principal.id, id)
+        // A lost or stolen device may still be signed in: end every other session. Also when nothing
+        // was deleted, so that trying again finishes a sign-out that failed the first time.
+        userSessions.endSessions(principal.id, keepSessionId = request.getSession(false)?.id)
+        return if (deleted) {
             ResponseEntity.noContent().header("HX-Trigger", "passkeys_changed").build()
         } else {
             ResponseEntity.status(HttpStatus.FORBIDDEN).build()
         }
+    }
 
     @PostMapping("/passkey/{id}/name")
     fun renamePasskey(
@@ -95,10 +98,9 @@ class ProfileController(
             return ResponseEntity.badRequest().body(validationError)
         }
 
+        // Spares Steam a lookup; the limit itself is enforced together with the insert.
         if (steamIdQueries.steamIdsForUser(principal.id).size >= MAX_STEAM_IDS_PER_USER) {
-            return ResponseEntity
-                .badRequest()
-                .body("You can link at most $MAX_STEAM_IDS_PER_USER Steam accounts. Remove one first.")
+            return tooManySteamIds()
         }
 
         val steamAccounts =
@@ -115,12 +117,19 @@ class ProfileController(
                 .badRequest()
                 .body("Could not verify this Steam ID. Please double check that it's correct.")
         }
-        steamIdQueries.addSteamId(principal.id, steamId64!!, accountName)
+        if (!steamIdQueries.addSteamId(principal.id, steamId64!!, accountName, MAX_STEAM_IDS_PER_USER)) {
+            return tooManySteamIds()
+        }
         return ResponseEntity
             .noContent()
             .header("HX-Trigger", "steamids_changed")
             .build()
     }
+
+    private fun tooManySteamIds(): ResponseEntity<String> =
+        ResponseEntity
+            .badRequest()
+            .body("You can link at most $MAX_STEAM_IDS_PER_USER Steam accounts. Remove one first.")
 
     @DeleteMapping("/steamid/{id}")
     fun deleteSteamId(

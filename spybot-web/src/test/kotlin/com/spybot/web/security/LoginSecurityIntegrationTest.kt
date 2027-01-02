@@ -3,6 +3,7 @@ package com.spybot.web.security
 import com.spybot.core.service.MergedUserQueries
 import com.spybot.core.service.PasskeyQueries
 import com.spybot.core.service.RecorderQueries
+import com.spybot.core.service.SteamIdQueries
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -24,6 +25,8 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 /** Login links, sessions, cookies and passkey logins over real HTTP against a real database. */
 @Testcontainers
@@ -52,6 +55,9 @@ class LoginSecurityIntegrationTest {
 
     @Autowired
     private lateinit var dsl: DSLContext
+
+    @Autowired
+    private lateinit var steamIdQueries: SteamIdQueries
 
     private val rpId = "spybot.bensge.com"
     private val origin = "https://spybot.bensge.com"
@@ -224,6 +230,46 @@ class LoginSecurityIntegrationTest {
         assertThrows<IllegalStateException> { LoginScope.run { credentials.save(record) } }
 
         assertNull(credentials.findByCredentialId(authenticator.credentialId))
+    }
+
+    @Test
+    fun `a session that outlives a merge is ended on its next request`() {
+        val userId = newUser()
+        val browser = loggedIn(userId)
+        assertEquals(200, browser.get("/profile").statusCode())
+
+        dsl.execute("update spybot_mergeduser set obsolete = true where id = ?", userId)
+
+        assertTrue("/login" in browser.get("/profile").location())
+        assertEquals(0, sessionCount(userId))
+    }
+
+    @Test
+    fun `deleting an already deleted passkey still ends the other sessions`() {
+        val userId = newUser()
+        val other = loggedIn(userId)
+        val current = loggedIn(userId)
+        current.get("/profile")
+
+        assertEquals(403, current.send("DELETE", "/profile/passkey/999999").statusCode())
+
+        assertEquals(1, sessionCount(userId))
+        assertTrue("/login" in other.get("/profile").location())
+    }
+
+    @Test
+    fun `concurrent requests cannot link more Steam accounts than allowed`() {
+        val userId = newUser()
+        val pool = Executors.newFixedThreadPool(8)
+
+        val linked =
+            pool
+                .invokeAll((1..16L).map { Callable { steamIdQueries.addSteamId(userId, 76561198000000000 + it, "a$it", 5) } })
+                .count { it.get() }
+        pool.shutdown()
+
+        assertEquals(5, linked)
+        assertEquals(5, steamIdQueries.steamIdsForUser(userId).size)
     }
 
     /** Just enough of a browser: a cookie jar that also sends Secure cookies to localhost, and no redirects. */
