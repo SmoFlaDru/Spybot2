@@ -403,7 +403,9 @@ class StatisticsQueries(
                     SPYBOT_NEWSEVENT.WEBSITE_LINK,
                     SPYBOT_NEWSEVENT.DATE,
                 ).from(SPYBOT_NEWSEVENT)
-                .orderBy(SPYBOT_NEWSEVENT.DATE.desc())
+                // Older award runs stored gold, silver and bronze (inserted in that order) with one
+                // shared date, so the ascending id tie-break lists those weeks gold first too.
+                .orderBy(SPYBOT_NEWSEVENT.DATE.desc(), SPYBOT_NEWSEVENT.ID.asc())
                 .offset(start)
                 .limit(11)
                 .fetch()

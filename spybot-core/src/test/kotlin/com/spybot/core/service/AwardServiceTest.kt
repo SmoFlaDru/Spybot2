@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -49,9 +50,11 @@ class AwardServiceTest {
         val awarded = service.runEndOfWeekAwards()
 
         assertEquals(3, awarded)
-        verify(awardQueries).createAward(1, 3)
-        verify(awardQueries).createAward(2, 2)
-        verify(awardQueries).createAward(3, 1)
+        inOrder(awardQueries) {
+            verify(awardQueries).createAward(3, 1)
+            verify(awardQueries).createAward(2, 2)
+            verify(awardQueries).createAward(1, 3)
+        }
         verify(newsEventQueries, times(3)).createNewsEvent(any(), any())
         verify(queuedMessageQueries, times(3)).replaceQueuedMessage(any(), eq("AWARD_USER_OF_WEEK"), any())
     }
